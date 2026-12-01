@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { useAppStore } from '../src/store/appStore'
 import { history } from '../src/store/history'
-import { dispatchMenuAction } from './browserApi'
+import { dispatchMenuAction } from '@renderer/lib/menuActions'
 import { inPlaceSaving, suggestSaveName } from './fileAccess'
 import { pseudoPath } from './files'
 

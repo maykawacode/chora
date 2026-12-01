@@ -7,22 +7,6 @@ import { DEFAULT_PREFERENCES, type Preferences } from '../lib/preferences'
 import { ELEMENT_SHAPES } from '../lib/types'
 import styles from './PreferencesDialog.module.css'
 
-/**
- * Defaults for every choice shown in Settings. Non-UI fields kept in the same
- * record are preserved.
- */
-export function withDefaults(current: Preferences): Preferences {
-  return {
-    ...DEFAULT_PREFERENCES,
-    lastFilePath: current.lastFilePath,
-    dismissedNoticeId: current.dismissedNoticeId,
-    mainWindowX: current.mainWindowX,
-    mainWindowY: current.mainWindowY,
-    mainWindowWidth: current.mainWindowWidth,
-    mainWindowHeight: current.mainWindowHeight
-  }
-}
-
 // ── Settings table ────────────────────────────────────────────────────────────
 //
 // Every choice Settings offers, by section. A new setting is one row here.

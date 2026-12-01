@@ -4,7 +4,7 @@
 // reads from here, so a new map type is described once.
 
 import type { CartesianMapConfig, MapConfig, MapType, MarkMode, SemanticMapConfig } from '../../lib/types'
-import type { MenuAction } from '../../../../shared/contracts'
+import type { MenuAction } from '../../lib/menuActions'
 
 export interface MapTypeInfo {
   type: MapType

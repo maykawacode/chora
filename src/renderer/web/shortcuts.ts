@@ -1,6 +1,6 @@
 import { history } from '@renderer/store/history'
 import { overlayOpen } from '@renderer/lib/overlayStack'
-import { dispatchMenuAction } from './browserApi'
+import { dispatchMenuAction } from '@renderer/lib/menuActions'
 import { historyLocked } from './interaction'
 import { inPlaceSaving } from './fileAccess'
 

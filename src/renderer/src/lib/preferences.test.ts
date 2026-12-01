@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import {
-  DEFAULT_PREFERENCES,
-  mergePreferences
-} from './contracts'
+import { DEFAULT_PREFERENCES, mergePreferences } from './preferences'
 
-describe('shared contracts', () => {
+describe('preferences', () => {
   it('fills newly added preference fields from defaults', () => {
     expect(mergePreferences({ elementLabelSize: 14 })).toEqual({
       ...DEFAULT_PREFERENCES,
@@ -22,30 +19,35 @@ describe('shared contracts', () => {
       confirmDeleteElement: false
     }).confirmDeleteData).toBe(true)
   })
-})
 
-// preferences.json is an ordinary user-writable file. A partial write, a hand
-// edit or an older build can leave any field holding the wrong type, and the
-// values are used without further checking — geometry goes to setBounds, the
-// colors reach CSS, lastFilePath is handed to readFile at startup. Merging used
-// to spread whatever was on disk over the defaults, so a wrong type travelled
-// all the way to the point of use.
-describe('preferences are read defensively', () => {
-  const badTypes = {
-    rememberWindowPositions: 'yes',
-    defaultShowLabels: 1,
-    reopenLastFile: null,
-    elementLabelSize: '14',
-    dimensionLabelSize: NaN,
-    dotDefaultSize: Infinity,
-    mainWindowWidth: {},
-    mainWindowHeight: [],
-    lastFilePath: 42,
-    checkForUpdatesOnLaunch: 'sometimes',
-    dismissedNoticeId: 99
-  }
+  it('ignores legacy desktop preference fields already in storage', () => {
+    const merged = mergePreferences({
+      rememberWindowPositions: true,
+      reopenLastFile: true,
+      lastFilePath: '/tmp/session.chora',
+      checkForUpdatesOnLaunch: true,
+      dismissedNoticeId: '2026-10-25-beta8',
+      mainWindowX: 12,
+      mainWindowY: 34,
+      mainWindowWidth: 600,
+      mainWindowHeight: 800,
+      elementLabelSize: 18
+    } as never)
+
+    expect(merged).toEqual({
+      ...DEFAULT_PREFERENCES,
+      elementLabelSize: 18
+    })
+  })
 
   it('falls back to the default for every mistyped field', () => {
+    const badTypes = {
+      defaultShowLabels: 1,
+      confirmDeleteData: 'yes',
+      elementLabelSize: '14',
+      dimensionLabelSize: NaN,
+      dotDefaultSize: Infinity
+    }
     expect(mergePreferences(badTypes as never)).toEqual(DEFAULT_PREFERENCES)
   })
 
@@ -71,31 +73,15 @@ describe('preferences are read defensively', () => {
     expect(merged.defaultElementShape).toBe(DEFAULT_PREFERENCES.defaultElementShape)
   })
 
-  it('keeps null window coordinates, which mean "never positioned"', () => {
-    const merged = mergePreferences({ mainWindowX: null, mainWindowY: null })
-    expect(merged.mainWindowX).toBeNull()
-    expect(merged.mainWindowY).toBeNull()
-  })
-
   it('keeps every well-formed value untouched', () => {
     const good = {
       ...DEFAULT_PREFERENCES,
-      rememberWindowPositions: false,
       defaultMarks: 'element' as const,
       defaultElementShape: 'diamond' as const,
       defaultElementColor: '#123456',
-      lastFilePath: '/tmp/session.chora',
-      checkForUpdatesOnLaunch: false,
-      dismissedNoticeId: '2026-09-20-beta7',
-      mainWindowX: 12,
-      mainWindowY: 34,
       elementLabelSize: 18
     }
     expect(mergePreferences(good)).toEqual(good)
-  })
-
-  it('forgets a dismissed notice that is not a string, rather than suppressing one', () => {
-    expect(mergePreferences({ dismissedNoticeId: { id: 'x' } } as never).dismissedNoticeId).toBeNull()
   })
 
   it('ignores a prototype-polluting key', () => {

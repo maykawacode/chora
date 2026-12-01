@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import type { MenuAction } from '../../shared/contracts'
+import { dispatchMenuAction, type MenuAction } from '@renderer/lib/menuActions'
 import { useOverlay } from '@renderer/lib/overlayStack'
-import { dispatchMenuAction } from './browserApi'
 import { isApple } from './shortcuts'
 import { inPlaceSaving } from './fileAccess'
 import { useAppStore } from '@renderer/store/appStore'

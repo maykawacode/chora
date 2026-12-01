@@ -6,12 +6,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAppStore } from './store/appStore'
 import { history } from './store/history'
-import { ScoreWindow, type ScorePanesLayout } from './components/ScoreWindow/ScoreWindow'
+import { ScoreWindow } from './components/ScoreWindow/ScoreWindow'
 import { CreateMapDialog } from './components/maps/CreateMap'
 import { StarterListPicker } from './components/ScoreWindow/StarterListPicker'
 import { ImportPreview } from './components/ImportPreview'
 import { showStatusNotice } from './components/ScoreWindow/statusLine'
-import type { StartHandlers } from './components/WelcomeDialog'
 import { ConfirmationDisc } from './components/ConfirmationDisc'
 import { ModalShell } from './components/ModalShell'
 import {
@@ -22,14 +21,17 @@ import {
   saveDocument,
   type ImportPreviewData
 } from './lib/documentWorkflows'
+import { onMenuAction } from './lib/menuActions'
 import type { MapType } from './lib/types'
 import { CHORA_COPYRIGHT, CHORA_LICENSE, CHORA_NAME, CHORA_PRONUNCIATION, CHORA_TAGLINE } from './lib/identity'
+import { BrowserWorkspace } from '../web/BrowserWorkspace'
+import { ScoreDock } from '../web/ScoreDock'
+import { StartPage } from '../web/StartPage'
 import { inPlaceSaving } from '../web/fileAccess'
 import { nameUntitledDocument } from '../web/documentName'
 import styles from './App.module.css'
 
-
-function AboutDialog({ version, onClose }: { version: string; onClose: () => void }): React.JSX.Element {
+function AboutDialog({ onClose }: { onClose: () => void }): React.JSX.Element {
   return (
     <ModalShell
       overlayClassName={styles.aboutOverlay}
@@ -43,7 +45,7 @@ function AboutDialog({ version, onClose }: { version: string; onClose: () => voi
       </h1>
       <p className={styles.aboutTagline}>{CHORA_TAGLINE}</p>
       <p className={styles.aboutVersion}>
-        Version {version} (web)
+        Version {__CHORA_VERSION__} (web)
       </p>
       <p className={styles.aboutCopyright}>
         {CHORA_COPYRIGHT} · <a className={styles.aboutLink} href={CHORA_LICENSE.href} target="_blank" rel="noreferrer">{CHORA_LICENSE.label}</a>
@@ -70,19 +72,7 @@ const CONFIRMATIONS: Record<Confirmation, { title: string; detail: ReactNode; ac
 const isConfirmation = (dialog: Dialog | null): dialog is { kind: Confirmation } =>
   dialog !== null && dialog.kind in CONFIRMATIONS
 
-interface AppProps {
-  /** Host-supplied surface beside Score (map tiles). */
-  workspace?: ReactNode
-  /** Host wrapper around Score (collapsible dock). */
-  scoreFrame?: (score: ReactNode) => ReactNode
-  /** Layout showing open Score views side by side. */
-  scorePanes: ScorePanesLayout
-  /** Start page shown on launch and from Info › Start Page. */
-  startPage?: (start: StartHandlers & { onClose: () => void }) => ReactNode
-}
-
-export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps): React.JSX.Element {
-  const [appVersion] = useState(() => window.api.getAppVersion())
+export function App(): React.JSX.Element {
   const filePath      = useAppStore(s => s.filePath)
   const isDirty       = useAppStore(s => s.isDirty)
   const loadSession   = useAppStore(s => s.loadSession)
@@ -92,8 +82,6 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps):
   const hasDocumentContent = useAppStore(s =>
     s.elements.length > 0 || s.collections.length > 0 || s.dimensions.length > 0 || s.maps.length > 0
   )
-
-  // ── Modal visibility state ────────────────────────────────────────────────────
 
   const [showWelcome,   setShowWelcome]   = useState(true)
   const [dialog,        setDialog]        = useState<Dialog | null>(null)
@@ -120,7 +108,7 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps):
     return () => { window.removeEventListener('blur', handleBlur) }
   }, [selectElement])
 
-  // ── Title bar ─────────────────────────────────────────────────────────────────
+  // ── Page title ────────────────────────────────────────────────────────────────
 
   useEffect(() => {
     const name = filePath ? filePath.split('/').pop() ?? filePath : 'Untitled'
@@ -130,10 +118,8 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps):
   // ── Menu action dispatcher ────────────────────────────────────────────────────
 
   useEffect(() => {
-    return window.api.onMenuAction(async (action) => {
+    return onMenuAction(async (action) => {
       switch (action) {
-        case 'undo':               history.undo();               break
-        case 'redo':               history.redo();               break
         case 'new':                await handleNew();             break
         case 'open':               await handleOpen();            break
         case 'open-example':
@@ -222,9 +208,6 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps):
       loadSession({
         filePath: null, isDirty: true,
         sessionMeta, elements, collections, dimensions, scores, maps: [],
-        // Selection defaults to none — consistent with the rest of the app.
-        // Previously auto-selected the first element/dimension, which
-        // contradicted the "selection is driven by map dot clicks" model.
         selectedElementId:   null,
         selectedDimensionId: null,
         selectedCollectionId: null,
@@ -248,10 +231,10 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps):
 
   return (
     <div className={styles.root}>
-      {(scoreFrame ?? (score => score))(
-        <ScoreWindow onOpenStarterPicker={() => setDialog({ kind: 'starters' })} panes={scorePanes} />
-      )}
-      {workspace}
+      <ScoreDock>
+        <ScoreWindow onOpenStarterPicker={() => setDialog({ kind: 'starters' })} />
+      </ScoreDock>
+      <BrowserWorkspace />
 
       {importPreview && (
         <ImportPreview
@@ -267,27 +250,29 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps):
 
       {dialog?.kind === 'starters'    && <StarterListPicker onClose={closeDialog} />}
       {dialog?.kind === 'create-map'  && <CreateMapDialog type={dialog.type} onClose={closeDialog} />}
-      {dialog?.kind === 'about'       && <AboutDialog version={appVersion} onClose={closeDialog} />}
+      {dialog?.kind === 'about'       && <AboutDialog onClose={closeDialog} />}
 
       {isConfirmation(dialog) && (
         <ConfirmationDisc fixed {...CONFIRMATIONS[dialog.kind]} {...confirmationAnswers(dialog.kind)} />
       )}
 
-      {showWelcome && startPage && startPage({
-        onExample: async () => {
-          const loaded = await handleOpenExample()
-          if (loaded) setShowWelcome(false)
-        },
-        onNew: async () => {
-          await handleNew()
-          setShowWelcome(false)
-        },
-        onOpen: async () => {
-          const loaded = await handleOpen()
-          if (loaded) setShowWelcome(false)
-        },
-        onClose: () => setShowWelcome(false)
-      })}
+      {showWelcome && (
+        <StartPage
+          onExample={async () => {
+            const loaded = await handleOpenExample()
+            if (loaded) setShowWelcome(false)
+          }}
+          onNew={async () => {
+            await handleNew()
+            setShowWelcome(false)
+          }}
+          onOpen={async () => {
+            const loaded = await handleOpen()
+            if (loaded) setShowWelcome(false)
+          }}
+          onClose={() => setShowWelcome(false)}
+        />
+      )}
     </div>
   )
 }

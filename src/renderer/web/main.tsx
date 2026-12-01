@@ -1,27 +1,30 @@
-import { browserApi } from './browserApi'
-import { startApp } from '@renderer/bootstrap'
-import { BrowserWorkspace } from './BrowserWorkspace'
-import { ScoreDock } from './ScoreDock'
-import { ScorePanes } from './ScorePanes'
-import { useScoreLayout } from './scoreLayout'
-import { TitleBanner } from './TitleBanner'
-import { StartPage } from './StartPage'
-import './browser.css'
-import { installShortcuts } from './shortcuts'
+import React from 'react'
+import ReactDOM from 'react-dom/client'
+import { App } from '@renderer/App'
+import { usePrefsStore } from '@renderer/store/prefsStore'
+import { history } from '@renderer/store/history'
+import { loadPreferences } from '@renderer/lib/preferences'
+import { applyUiTheme } from '@renderer/design/theme'
 import { setScoreSurfaceProbe } from '@renderer/lib/overlayStack'
+import '@renderer/styles/global.css'
+import './browser.css'
+import { TitleBanner } from './TitleBanner'
+import { useScoreLayout } from './scoreLayout'
 import { activeSurface } from './interaction'
+import { installShortcuts } from './shortcuts'
 import { installLeaveWarning } from './leaveWarning'
 
-// Browser entry: install the browser host before the shared startup reads it.
-window.api = browserApi
+applyUiTheme()
+usePrefsStore.getState().setPrefs(loadPreferences())
+history.start()
 installShortcuts()
 installLeaveWarning()
 // A collapsed Score keeps its tabs mounted; their keyboard handlers stand down.
 setScoreSurfaceProbe(() => activeSurface() === 'score' && !useScoreLayout.getState().collapsed)
-void startApp({
-  header: <TitleBanner />,
-  workspace: <BrowserWorkspace />,
-  scoreFrame: score => <ScoreDock>{score}</ScoreDock>,
-  scorePanes: ScorePanes,
-  startPage: props => <StartPage {...props} />
-})
+
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <TitleBanner />
+    <App />
+  </React.StrictMode>
+)

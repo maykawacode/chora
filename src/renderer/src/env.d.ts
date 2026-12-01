@@ -1,11 +1,4 @@
 /// <reference types="vite/client" />
 
-import type { ChoraApi } from '../../shared/contracts'
-
-declare global {
-  interface Window {
-    api: ChoraApi
-  }
-}
-
-export {}
+/** Package version, injected by vite.web.config.ts and vitest.config.ts. */
+declare const __CHORA_VERSION__: string

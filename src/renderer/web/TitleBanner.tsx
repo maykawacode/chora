@@ -65,7 +65,7 @@ export function TitleBanner(): React.JSX.Element {
       <div className={styles.status} role="status" aria-live="polite">{message}</div>
       <div className={styles.product}>
         <span className={styles.productName}>{CHORA_NAME}</span>
-        <span className={styles.version}>{window.api.getAppVersion()}</span>
+        <span className={styles.version}>{__CHORA_VERSION__}</span>
       </div>
       <NamePrompt />
     </header>

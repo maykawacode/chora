@@ -1,20 +1,19 @@
 import { usePrefsStore } from '@renderer/store/prefsStore'
-import { SettingsSections, withDefaults } from '@renderer/components/PreferencesDialog'
+import { SettingsSections } from '@renderer/components/PreferencesDialog'
 import { CenteredPopup } from '@renderer/components/CenteredPopup'
-import type { Preferences } from '@renderer/lib/preferences'
+import { DEFAULT_PREFERENCES, savePreferences, type Preferences } from '@renderer/lib/preferences'
 import styles from '@renderer/components/PreferencesDialog.module.css'
 import popup from './SettingsPopup.module.css'
 
-// Browser Settings: a centred popup (CenteredPopup.tsx), opened by the
-// strip's gear (StripCommands.tsx). Like edits in Score's views and the map
-// side panel, each change applies and is remembered at once, so there is no
-// Save or Cancel. The desktop keeps its Settings dialog.
+// Settings popup, opened by the strip's gear (StripCommands.tsx). Like edits
+// in Score's views and the map side panel, each change applies and is
+// remembered at once, so there is no Save or Cancel.
 
 function apply(change: (prefs: Preferences) => Preferences): void {
   const { prefs, setPrefs } = usePrefsStore.getState()
   const next = change(prefs)
   setPrefs(next)
-  window.api.savePreferences(next)
+  savePreferences(next)
 }
 
 export function SettingsPopup({ onClose }: { onClose: () => void }): React.JSX.Element {
@@ -26,7 +25,7 @@ export function SettingsPopup({ onClose }: { onClose: () => void }): React.JSX.E
       onClose={onClose}
       footer={<>
         <span>Changes apply as you make them.</span>
-        <button type="button" className={styles.restoreButton} onClick={() => apply(withDefaults)}>
+        <button type="button" className={styles.restoreButton} onClick={() => apply(() => ({ ...DEFAULT_PREFERENCES }))}>
           Restore defaults
         </button>
       </>}

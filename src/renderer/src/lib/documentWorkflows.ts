@@ -1,30 +1,29 @@
 import { useAppStore } from '../store/appStore'
-import { usePrefsStore } from '../store/prefsStore'
 import { history } from '../store/history'
 import { exportSpreadsheet } from './exporter'
 import { parseSpreadsheet, type ImportResult } from './importer'
 import { deserializeBundledExample, deserializeSession, serializeSession } from './parser'
 import { downloadText } from './download'
+import { pickFile, readHeldFile } from '../../web/files'
+import {
+  chooseSaveTarget, hasHandle, inPlaceSaving, openStudyWithHandle, takeSuggestedSaveName, writeToHandle
+} from '../../web/fileAccess'
 
 export interface ImportPreviewData {
   fileName: string
   result: ImportResult
 }
 
-function alertUser(message: string): void {
-  alert(message)
-}
-
 function showError(message: string, error: unknown): void {
-  alertUser(`${message}:\n${error instanceof Error ? error.message : String(error)}`)
+  alert(`${message}:\n${error instanceof Error ? error.message : String(error)}`)
 }
 
 /** Opens a study the user picks. */
 export async function openDocument(): Promise<boolean> {
-  const filePath = await window.api.openFile()
+  const filePath = inPlaceSaving ? await openStudyWithHandle() : await pickFile('.chora,.mtda')
   if (!filePath) return false
   try {
-    const state = deserializeSession(await window.api.readFile(filePath))
+    const state = deserializeSession(await readHeldFile(filePath))
     history.replaceDocument(() => {
       const store = useAppStore.getState()
       store.loadSession({ ...state, filePath, isDirty: false })
@@ -37,9 +36,10 @@ export async function openDocument(): Promise<boolean> {
   }
 }
 
+// Bundled example loads when first asked for, keeping it out of startup.
 export async function openBundledExample(): Promise<boolean> {
   try {
-    const json = await window.api.readBundledExample('sample-dataset.chora')
+    const { default: json } = await import('../../../../resources/examples/sample-dataset.chora?raw')
     const state = deserializeBundledExample(json)
     history.replaceUnsavedDocument(() => {
       const store = useAppStore.getState()
@@ -59,25 +59,21 @@ export async function saveDocument(forceDialog: boolean): Promise<boolean> {
 
   try {
     if (!filePath || forceDialog) {
-      filePath = await window.api.showSaveDialog()
+      filePath = await chooseSaveTarget(takeSuggestedSaveName(choraFileName()))
       if (!filePath || history.generation !== startingGeneration) return false
     }
 
+    if (!hasHandle(filePath)) throw new Error('This browser saves by downloading.')
     const saveToken = history.captureSave()
-    await window.api.writeFile(filePath, saveToken.frame.session)
+    await writeToHandle(filePath, saveToken.frame.session)
 
     if (!history.markSaved(saveToken, filePath)) {
-      alertUser('The session changed before the save completed. Please save again.')
+      alert('The session changed before the save completed. Please save again.')
       return false
     }
 
-    const currentPrefs = usePrefsStore.getState().prefs
-    const newPrefs = { ...currentPrefs, lastFilePath: filePath }
-    usePrefsStore.getState().setPrefs(newPrefs)
-    window.api.savePreferences(newPrefs)
-
     if (useAppStore.getState().isDirty) {
-      alertUser('The session changed while it was being saved. Recent changes are still unsaved.')
+      alert('The session changed while it was being saved. Recent changes are still unsaved.')
       return false
     }
     return true
@@ -88,7 +84,7 @@ export async function saveDocument(forceDialog: boolean): Promise<boolean> {
 }
 
 /** The document's name as a .chora file (legacy .mtda becomes .chora). */
-export function choraFileName(): string {
+function choraFileName(): string {
   const filePath = useAppStore.getState().filePath
   const name = (filePath?.split('/').pop() || 'Untitled.chora').replace(/\.mtda$/i, '.chora')
   return /\.chora$/i.test(name) ? name : `${name}.chora`
@@ -121,12 +117,12 @@ export function download(kind: 'save' | 'copy' | 'spreadsheet'): string {
 }
 
 export async function chooseSpreadsheetImport(): Promise<ImportPreviewData | null> {
-  const filePath = await window.api.openCsvFile()
+  const filePath = await pickFile('.tsv,.csv,.txt')
   if (!filePath) return null
   try {
     return {
       fileName: filePath.split('/').pop() ?? filePath,
-      result: parseSpreadsheet(await window.api.readFile(filePath))
+      result: parseSpreadsheet(await readHeldFile(filePath))
     }
   } catch (error) {
     showError('Could not parse file', error)

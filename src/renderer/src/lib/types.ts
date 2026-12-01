@@ -7,8 +7,7 @@
 //
 // Canonical schema reference: Output/2026-07-26_dataset-schema_v2.md
 
-export type { ElementShape } from '../../../shared/contracts'
-import type { ElementShape } from '../../../shared/contracts'
+export type ElementShape = 'circle' | 'square' | 'triangle' | 'diamond'
 import { DEFAULT_COLLECTION_COLOR, DEFAULT_ELEMENT_COLOR } from './color'
 
 export const ELEMENT_SHAPES: ElementShape[] = ['circle', 'square', 'triangle', 'diamond']
@@ -104,8 +103,7 @@ export type ColorMode = 'none' | 'element' | 'collection'
 //   'element' — each element's own shape attribute
 // Replaced the earlier showDots boolean; see readMarkMode in parser.ts for how
 // files written before this change are migrated.
-export type { MarkMode } from '../../../shared/contracts'
-import type { MarkMode } from '../../../shared/contracts'
+export type MarkMode = 'none' | 'circle' | 'element'
 
 // Settings every map has, all driven from the map window's sidebar.
 //

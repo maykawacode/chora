@@ -2,13 +2,13 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { installDomStubs } from '../test/dom'
-import { dispatchMenuAction } from './browserApi'
+import { dispatchMenuAction } from '@renderer/lib/menuActions'
 import { useAppStore } from '../src/store/appStore'
 
 // Starts the real browser entry (main.tsx) in a simulated DOM and fails on any
 // error thrown or logged while starting, or while opening the example study.
 // It catches what typecheck and the build cannot: code that breaks only when
-// the page actually runs, such as reading window.api before it is installed.
+// the page actually runs.
 // No browser is opened; jsdom lacks layout, so sizes are zero and maps draw
 // nothing, which is enough to exercise every component's mount.
 

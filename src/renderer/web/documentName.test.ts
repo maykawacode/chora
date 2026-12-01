@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('./browserApi', () => ({ dispatchMenuAction: vi.fn() }))
+vi.mock('@renderer/lib/menuActions', () => ({ dispatchMenuAction: vi.fn() }))
 
 import { useAppStore } from '../src/store/appStore'
 import { answerNamePrompt, displayName, nameUntitledDocument, toFileName, useNamePrompt } from './documentName'

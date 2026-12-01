@@ -5,7 +5,7 @@
 // state. The internal `scores` key remains unchanged even though its
 // user-facing label is Assess.
 
-import { Suspense, lazy, type ComponentType, type ReactNode } from 'react'
+import { Suspense, lazy } from 'react'
 import { useAppStore } from '../../store/appStore'
 import { ElementsTab } from './ElementsTab'
 import { DimensionsTab } from './DimensionsTab'
@@ -14,17 +14,14 @@ import { CollectionsTab } from './CollectionsTab'
 import { ConversionsTab } from './ConversionsTab'
 import { TAB_NAMES, type Tab } from '../../lib/types'
 import { sortToggleTitle, useElementSort } from './elementSort'
+import { ScorePanes } from '../../../web/ScorePanes'
 import styles from './ScoreWindow.module.css'
 
 // Notes loads its rich-text editor (Trix) on first show, keeping it out of startup.
 const NotesTab = lazy(() => import('./NotesTab').then(m => ({ default: m.NotesTab })))
 
-/** Host layout for several views at once; `renderTab` draws one view under its title. */
-export type ScorePanesLayout = ComponentType<{ renderTab: (tab: Tab) => ReactNode }>
-
 interface Props {
   onOpenStarterPicker: () => void
-  panes: ScorePanesLayout
 }
 
 function TabBody({ tab, onOpenStarterPicker }: { tab: Tab; onOpenStarterPicker: () => void }): React.JSX.Element {
@@ -59,10 +56,10 @@ function PaneTitle({ tab }: { tab: Tab }): React.JSX.Element {
   )
 }
 
-export function ScoreWindow({ onOpenStarterPicker, panes: Panes }: Props): React.JSX.Element {
+export function ScoreWindow({ onOpenStarterPicker }: Props): React.JSX.Element {
   return (
     <div className={styles.window}>
-      <Panes renderTab={tab => (
+      <ScorePanes renderTab={tab => (
         <>
           <PaneTitle tab={tab} />
           <div className={styles.tabContent}>
