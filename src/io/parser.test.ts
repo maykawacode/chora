@@ -35,14 +35,15 @@ const sessionFiles = existsSync(DATA_DIR)
   : []
 
 describe('Bundled example', () => {
-  it('meets the release-plan content bounds and has both map types', () => {
+  it('meets the release-plan content bounds and opens with one Cartesian map showing all elements', () => {
     const state = deserializeSession(readFileSync(BUNDLED_EXAMPLE, 'utf8'))
 
     expect(state.sessionMeta.name).toBe('Vegetables — Example Comparison')
     expect(state.elements).toHaveLength(20)
     expect(state.dimensions).toHaveLength(6)
     expect(state.collections).toHaveLength(6)
-    expect(state.maps.map(map => map.type).sort()).toEqual(['cartesian', 'cartesian', 'semantic'])
+    expect(state.maps.map(map => map.type)).toEqual(['cartesian'])
+    expect(state.maps[0]).toMatchObject({ onlySelectedCollections: false })
     for (const element of state.elements) {
       expect(Object.keys(state.scores[element.id] ?? {})).toHaveLength(6)
     }

@@ -107,7 +107,7 @@ Both read and write the same `.chora` study files.)*
 
 On the start page, choose **Explore example study**. Chora opens "Vegetables —
 Example Comparison", a dataset containing 20 Elements, six Qualities, six
-Collections, two prepared Cartesian maps and one Semantic map.
+Collections, and one prepared Cartesian map.
 
 The example opens as an unsaved working copy. You can freely change it without
 overwriting the bundled original.
@@ -130,7 +130,7 @@ Click an item in a list to inspect or edit its details below it.
 
 ### 3. Read the two map types
 
-The example includes both kinds of map:
+The example opens with a Cartesian map; you can also open a Semantic map from the **Maps** menu:
 
 - A **Cartesian map** uses two Qualities as its horizontal and vertical axes.
   Elements with similar scores appear near one another. Selected Collections

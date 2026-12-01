@@ -72,10 +72,12 @@ interface AppStore extends AppState {
   clearElementSelection:   () => void
 
   // Session lifecycle
-  loadSession:  (state: AppState) => void
+  loadSession:  (state: AppState, options?: { openSidebars?: boolean }) => void
   resetToEmpty: () => void
   /** Counts studies loaded or started (open, import, New); not part of the study. */
   studyLoads: number
+  /** Maps loaded with their sidebar open (bundled example); transient, not persisted. */
+  initialSidebarMapIds: string[]
 }
 
 function safeWeightChanges<T extends { weight: number }>(changes: Partial<T>): Partial<T> {
@@ -315,9 +317,20 @@ export const useAppStore = create<AppStore>((set) => ({
   // ── Session lifecycle ────────────────────────────────────────────────────────
 
   // Replaces the entire store state (used by file open and spreadsheet import).
-  loadSession: (state) => set(s => ({ ...state, studyLoads: s.studyLoads + 1 })),
+  loadSession: (state, options) => set(s => ({
+    ...state,
+    studyLoads: s.studyLoads + 1,
+    initialSidebarMapIds: options?.openSidebars ? state.maps.map(m => m.id) : []
+  })),
 
   // Resets to an empty session (File → New)
-  resetToEmpty: () => set(s => ({ ...emptyState, sessionMeta: defaultSessionMeta(), selectedElementIds: [], studyLoads: s.studyLoads + 1 })),
-  studyLoads: 0
+  resetToEmpty: () => set(s => ({
+    ...emptyState,
+    sessionMeta: defaultSessionMeta(),
+    selectedElementIds: [],
+    studyLoads: s.studyLoads + 1,
+    initialSidebarMapIds: []
+  })),
+  studyLoads: 0,
+  initialSidebarMapIds: []
 }))

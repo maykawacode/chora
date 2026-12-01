@@ -535,7 +535,7 @@
       "windowWidth": 1196,
       "windowHeight": 815,
       "type": "cartesian",
-      "onlySelectedCollections": true,
+      "onlySelectedCollections": false,
       "title": "Map 1",
       "xDimensionId": "c9d70429-aa9a-46f2-81e0-04d560b3bb88",
       "yDimensionId": "5c04080f-0325-4b5d-95bb-6eedf9413c6c",
@@ -545,73 +545,6 @@
         "0169bb5f-4f7a-4524-8243-ccc2b8442a48",
         "1c568061-fc73-40c3-be82-b861e8b1fdcf"
       ]
-    },
-    {
-      "id": "f38ed2eb-2bfd-4491-8300-2324ae9aeccc",
-      "showLabels": true,
-      "marks": "circle",
-      "sizeByWeight": true,
-      "colorMode": "element",
-      "windowX": 63,
-      "windowY": 88,
-      "windowWidth": 856,
-      "windowHeight": 549,
-      "type": "cartesian",
-      "onlySelectedCollections": false,
-      "title": "Map 2",
-      "xDimensionId": "5c97211c-d9ac-49c6-b83f-093320ca32a5",
-      "yDimensionId": "26355267-ef6b-48e4-be1f-8881f1cd1ae9",
-      "xFlipped": false,
-      "yFlipped": false,
-      "shownCollectionIds": []
-    },
-    {
-      "id": "12b8bbc1-5615-4947-8049-80f75e8023e9",
-      "type": "semantic",
-      "title": "Semantic Map 1",
-      "elementIds": [
-        "f7c98ac2-a342-4e4d-b8fa-4d190d55c2dc",
-        "55639978-e8b9-46a8-a408-5ae3bfa6adb6",
-        "54d0772f-9d7d-484e-b238-497752233e9b",
-        "467687ca-78fd-48f9-8b4d-685425d330cc",
-        "8580b1c7-f955-4560-bd2e-04e3283cbb9a",
-        "d9604090-16fe-4e03-a6ca-d0d0130ec53a",
-        "01648625-5cf3-44b1-8ac6-b77000d00d84",
-        "6753fa0c-9be8-4679-99ca-1ea74af79b6c",
-        "0d4e213c-506f-4dff-8054-685c9b779f4a",
-        "bb3250fb-0872-4e05-813f-d17cf710d310",
-        "3615f100-82d1-4b9e-b5bf-68e086ca779c",
-        "0c8a062e-2368-4a62-93b7-9cbde2bcc57f",
-        "59630642-70e4-409a-9a57-fd3b71dbfe52",
-        "b76fec1d-db56-4c51-89f1-125e249d899d",
-        "137db08e-67fe-443d-a549-0a40ed363ee8",
-        "17d1d7c1-f4a5-4a39-abad-2a6477d31e1a",
-        "9effb31f-3b41-4452-8616-f4d3300c540c",
-        "401613a9-f5d3-4fab-9a55-da1c0a2e9f8c",
-        "0308f953-b433-4ffc-9d5b-837a99ba5320",
-        "28c054ac-3672-4d38-ae89-6a9e60a0c52b"
-      ],
-      "dimensionIds": [
-        "5c97211c-d9ac-49c6-b83f-093320ca32a5",
-        "f38e94c0-c63a-43d2-a1b9-90cb9d318fd9",
-        "26355267-ef6b-48e4-be1f-8881f1cd1ae9",
-        "c9d70429-aa9a-46f2-81e0-04d560b3bb88"
-      ],
-      "flippedDimensionIds": [
-        "5c97211c-d9ac-49c6-b83f-093320ca32a5"
-      ],
-      "sizeByWeight": false,
-      "colorMode": "element",
-      "shownCollectionIds": [
-        "9fa55ec3-6473-4fcc-b113-ef53d828bbe2",
-        "fe488525-f3f1-4fd1-bd42-91c7b6a942fb"
-      ],
-      "showLabels": true,
-      "marks": "circle",
-      "windowX": 197,
-      "windowY": 610,
-      "windowWidth": 926,
-      "windowHeight": 455
     }
   ]
 }

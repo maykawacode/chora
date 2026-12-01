@@ -45,6 +45,7 @@ describe('browser startup', () => {
     })
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /^Chora/ })).toBeNull())
     expect(screen.getByRole('navigation', { name: 'Score tabs and commands' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Export as SVG…' })).toBeTruthy()
     expect(errors).toEqual([])
   })
 

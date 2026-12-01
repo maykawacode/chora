@@ -43,7 +43,7 @@ export async function openBundledExample(): Promise<boolean> {
     const state = deserializeBundledExample(json)
     history.replaceUnsavedDocument(() => {
       const store = useAppStore.getState()
-      store.loadSession(state)
+      store.loadSession(state, { openSidebars: true })
       store.selectElements([])
     })
     return true

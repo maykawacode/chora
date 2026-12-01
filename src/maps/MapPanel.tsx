@@ -100,8 +100,16 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
   const [dimensionModal, setDimensionModal] = useState<string | null>(null)
   const [cursor,         setCursor]         = useState('default')
   // Sidebar visibility lives here, not in MapSidebar, because the toggle that
-  // drives it sits in the title bar. Deliberately not persisted.
-  const [sidebarOpen,    setSidebarOpen]    = useState(false)
+  // drives it sits in the title bar. Deliberately not persisted; the bundled
+  // example requests its initial map sidebar open on load.
+  const studyLoads = useAppStore(s => s.studyLoads)
+  const [sidebarOpen,    setSidebarOpen]    = useState(() =>
+    useAppStore.getState().initialSidebarMapIds.includes(mapId)
+  )
+  useEffect(() => {
+    if (studyLoads === 0) return
+    setSidebarOpen(useAppStore.getState().initialSidebarMapIds.includes(mapId))
+  }, [mapId, studyLoads])
 
   const mapHost = useMapHost()
   const historyBridge = mapHost.history
