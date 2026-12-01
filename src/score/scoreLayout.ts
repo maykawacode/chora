@@ -53,14 +53,15 @@ export const snapsClosed = (tab: Tab, width: number): boolean => width < paneMin
 
 const MOTION_FALLBACK_MS = 400
 const STORAGE_KEY = 'chora:layout'
-const VERSION = 7
+const VERSION = 8
+const LABELS_DEFAULT_ON_AT = 8
 
 /**
  * The record version in which each view's default width last changed. A view
  * width saved by an older record is dropped once, so the view opens at its
  * new default: Elements, Dimensions and Collections at 200px (version 3),
  * Assess at 380px (version 4), Notes at 200px (version 5), Conversions at
- * 380px, as Assess (version 7).
+ * 380px, as Assess (version 7). Version 8 opens with strip names showing.
  */
 const WIDTH_RESET_AT: Record<Tab, number> = {
   notes: 5, elements: 3, dimensions: 3, collections: 3, scores: 4, conversions: 7
@@ -73,7 +74,7 @@ export interface StoredLayout {
   labels: boolean
 }
 
-const DEFAULT_LAYOUT: StoredLayout = { openTabs: ['notes'], paneWidths: {}, collapsed: false, labels: false }
+const DEFAULT_LAYOUT: StoredLayout = { openTabs: ['notes'], paneWidths: {}, collapsed: false, labels: true }
 
 const isTab = (v: unknown): v is Tab => TABS.includes(v as Tab)
 const inStripOrder = (tabs: Tab[]): Tab[] => TABS.filter(t => tabs.includes(t))
@@ -97,8 +98,8 @@ export function parseLayout(raw: string | null): StoredLayout {
       paneWidths,
       // With no view open there is nothing to show beside the strip.
       collapsed: v.collapsed === true || openTabs.length === 0,
-      // Added after version 1 shipped; older records have no names showing.
-      labels: v.labels === true
+      // Version 8 opens with strip names showing; older records carried the old default.
+      labels: v.version < LABELS_DEFAULT_ON_AT ? true : v.labels !== false
     }
   } catch {
     return DEFAULT_LAYOUT

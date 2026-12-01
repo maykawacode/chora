@@ -1,25 +1,30 @@
 import { describe, expect, it } from 'vitest'
 import {
   STRIP_WIDTH, columnMinWidth, columnWidth, paneMinWidth, paneWidth, parseLayout,
-  snapsClosed, tabsThatFit,
+  snapsClosed, stripWidth, tabsThatFit,
   useScoreLayout, type StoredLayout
 } from './scoreLayout'
 
-const record = (fields: object) => JSON.stringify({ version: 7, ...fields })
-const defaults: StoredLayout = { openTabs: ['notes'], paneWidths: {}, collapsed: false, labels: false }
+const record = (fields: object) => JSON.stringify({ version: 8, ...fields })
+const defaults: StoredLayout = { openTabs: ['notes'], paneWidths: {}, collapsed: false, labels: true }
 
 describe('stored Score layout', () => {
   it('reads open views, their widths, collapse and names', () => {
     expect(parseLayout(record({
-      openTabs: ['scores', 'notes'], paneWidths: { notes: 180.4, scores: 500 }, collapsed: true, labels: true
-    }))).toEqual({ openTabs: ['notes', 'scores'], paneWidths: { notes: 180, scores: 500 }, collapsed: true, labels: true })
+      openTabs: ['scores', 'notes'], paneWidths: { notes: 180.4, scores: 500 }, collapsed: true, labels: false
+    }))).toEqual({ openTabs: ['notes', 'scores'], paneWidths: { notes: 180, scores: 500 }, collapsed: true, labels: false })
   })
 
   it('gives the defaults for missing, corrupt and foreign-version records', () => {
     expect(parseLayout(null)).toEqual(defaults)
     expect(parseLayout('{not json')).toEqual(defaults)
-    expect(parseLayout(record({ version: 8 }))).toEqual(defaults)
+    expect(parseLayout(record({ version: 9 }))).toEqual(defaults)
     expect(parseLayout('null')).toEqual(defaults)
+  })
+
+  it('opens with strip names showing for records saved before version 8, then remembers hiding them', () => {
+    expect(parseLayout(record({ version: 7, labels: false })).labels).toBe(true)
+    expect(parseLayout(record({ version: 8, labels: false })).labels).toBe(false)
   })
 
   it('drops unknown views and malformed widths', () => {
@@ -63,8 +68,9 @@ describe('stored Score layout', () => {
 describe('Score column width', () => {
   it('is the strip plus each open view and the lines between them', () => {
     const layout: StoredLayout = { ...defaults, openTabs: ['notes', 'elements'], paneWidths: { elements: 450 } }
-    expect(columnWidth(layout)).toBe(STRIP_WIDTH + 200 + 450 + 1)
-    expect(columnMinWidth(layout)).toBe(STRIP_WIDTH + paneMinWidth('notes') + paneMinWidth('elements') + 1)
+    expect(columnWidth(layout)).toBe(stripWidth(true) + 200 + 450 + 1)
+    expect(columnMinWidth(layout)).toBe(stripWidth(true) + paneMinWidth('notes') + paneMinWidth('elements') + 1)
+    expect(columnWidth({ ...layout, labels: false })).toBe(STRIP_WIDTH + 200 + 450 + 1)
   })
 
   it('opens Notes at 200px, snapping it closed below 100px, its minimum', () => {
@@ -169,7 +175,7 @@ describe('Score views sharing the page', () => {
     const layout = useScoreLayout.getState()
     layout.resizeColumn(columnWidth(layout) - paneWidth(layout, 'elements') + paneMinWidth('elements'))
     expect(useScoreLayout.getState().openTabs).toEqual(['notes', 'elements'])
-    useScoreLayout.getState().resizeColumn(STRIP_WIDTH + paneWidth(layout, 'notes') + 20)
+    useScoreLayout.getState().resizeColumn(stripWidth(layout.labels) + paneWidth(layout, 'notes') + 20)
     expect(useScoreLayout.getState().openTabs).toEqual(['notes'])
   })
 })
