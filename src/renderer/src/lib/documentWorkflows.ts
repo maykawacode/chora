@@ -11,19 +11,17 @@ export interface ImportPreviewData {
   result: ImportResult
 }
 
-/** Brings the main window forward (desktop) and shows a message. */
-async function alertUser(message: string): Promise<void> {
-  try { await window.api.focusMainWindow() } catch { /* alert regardless */ }
+function alertUser(message: string): void {
   alert(message)
 }
 
-async function showError(message: string, error: unknown): Promise<void> {
-  await alertUser(`${message}:\n${error instanceof Error ? error.message : String(error)}`)
+function showError(message: string, error: unknown): void {
+  alertUser(`${message}:\n${error instanceof Error ? error.message : String(error)}`)
 }
 
-/** Opens a study: the one at `reopenPath` (the last file, at launch), or one the user picks. */
-export async function openDocument(reopenPath?: string): Promise<boolean> {
-  const filePath = reopenPath ?? await window.api.openFile()
+/** Opens a study the user picks. */
+export async function openDocument(): Promise<boolean> {
+  const filePath = await window.api.openFile()
   if (!filePath) return false
   try {
     const state = deserializeSession(await window.api.readFile(filePath))
@@ -32,10 +30,9 @@ export async function openDocument(reopenPath?: string): Promise<boolean> {
       store.loadSession({ ...state, filePath, isDirty: false })
       store.selectElements([])
     })
-    window.api.restoreMainWindowBounds()
     return true
   } catch (error) {
-    await showError(reopenPath ? 'Could not reopen the last file' : 'Could not open file', error)
+    showError('Could not open file', error)
     return false
   }
 }
@@ -49,18 +46,14 @@ export async function openBundledExample(): Promise<boolean> {
       store.loadSession(state)
       store.selectElements([])
     })
-    window.api.restoreMainWindowBounds()
     return true
   } catch (error) {
-    await showError('Could not open the bundled example', error)
+    showError('Could not open the bundled example', error)
     return false
   }
 }
 
-export async function saveDocument(
-  forceDialog: boolean,
-  withoutStateBroadcast: (fn: () => void) => void
-): Promise<boolean> {
+export async function saveDocument(forceDialog: boolean): Promise<boolean> {
   const startingGeneration = history.generation
   let filePath = useAppStore.getState().filePath
 
@@ -70,42 +63,26 @@ export async function saveDocument(
       if (!filePath || history.generation !== startingGeneration) return false
     }
 
-    const currentPrefs = usePrefsStore.getState().prefs
-    if (currentPrefs.rememberWindowPositions) {
-      const positions = await window.api.getMapWindowPositions()
-      if (history.generation !== startingGeneration) return false
-      history.suspend(() => withoutStateBroadcast(() => {
-        for (const [mapId, bounds] of Object.entries(positions)) {
-          useAppStore.getState().updateMapConfig(mapId, {
-            windowX: bounds.x,
-            windowY: bounds.y,
-            windowWidth: bounds.width,
-            windowHeight: bounds.height
-          })
-        }
-      }))
-    }
-
-    if (history.generation !== startingGeneration) return false
     const saveToken = history.captureSave()
     await window.api.writeFile(filePath, saveToken.frame.session)
 
     if (!history.markSaved(saveToken, filePath)) {
-      await alertUser('The session changed before the save completed. Please save again.')
+      alertUser('The session changed before the save completed. Please save again.')
       return false
     }
 
+    const currentPrefs = usePrefsStore.getState().prefs
     const newPrefs = { ...currentPrefs, lastFilePath: filePath }
     usePrefsStore.getState().setPrefs(newPrefs)
     window.api.savePreferences(newPrefs)
 
     if (useAppStore.getState().isDirty) {
-      await alertUser('The session changed while it was being saved. Recent changes are still unsaved.')
+      alertUser('The session changed while it was being saved. Recent changes are still unsaved.')
       return false
     }
     return true
   } catch (error) {
-    await showError('Could not save file', error)
+    showError('Could not save file', error)
     return false
   }
 }

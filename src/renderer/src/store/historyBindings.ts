@@ -6,10 +6,12 @@
 //   useHistoryGesture — a drag or a held key: one continuous adjustment
 
 import { useEffect, useMemo, useRef, type ChangeEvent } from 'react'
-import type { ChoraApi } from '../../../shared/contracts'
 import { history, SCORE_HISTORY_OWNER } from './history'
 
-type HistoryBridge = Pick<ChoraApi, 'historyBegin' | 'historyEnd'>
+export interface HistoryBridge {
+  historyBegin: () => void
+  historyEnd: () => void
+}
 
 const SCORE_BRIDGE: HistoryBridge = {
   historyBegin: () => history.begin(SCORE_HISTORY_OWNER),

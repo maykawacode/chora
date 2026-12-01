@@ -1,11 +1,11 @@
 // ── MapPanel ──────────────────────────────────────────────────────────────────
 //
-// Renders one cartesian or semantic map in its dedicated BrowserWindow.
+// Renders one cartesian or semantic map inside a workspace tile.
 // Pure geometry and hit testing live in mapGeometry; this component coordinates
-// React state, canvas painting, pointer gestures, and map-window controls.
+// React state, canvas painting, pointer gestures, and tile controls.
 
-import { useRef, useEffect, useCallback, useContext, useMemo, useState } from 'react'
-import { MapHostContext } from './mapHost'
+import { useRef, useEffect, useCallback, useMemo, useState } from 'react'
+import { useMapHost } from './mapHost'
 import { useAppStore } from '../../store/appStore'
 import { useHistoryGesture } from '../../store/historyBindings'
 import { usePrefsStore } from '../../store/prefsStore'
@@ -44,12 +44,10 @@ interface Props {
 
 export function MapPanel({ mapId }: Props): React.JSX.Element | null {
   const config              = useAppStore(s => s.maps.find(m => m.id === mapId))
-  const filePath            = useAppStore(s => s.filePath)
   const elements            = useAppStore(s => s.elements)
   const collections         = useAppStore(s => s.collections)
   const dimensions          = useAppStore(s => s.dimensions)
   const scores              = useAppStore(s => s.scores)
-  const isDirty             = useAppStore(s => s.isDirty)
   const selectedElementId   = useAppStore(s => s.selectedElementId)
   const selectedElementIds  = useAppStore(s => s.selectedElementIds)
   const selectElement       = useAppStore(s => s.selectElement)
@@ -61,9 +59,8 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
   const updateDimension     = useAppStore(s => s.updateDimension)
   const setScores           = useAppStore(s => s.setScores)
 
-  // Label sizes come from user preferences so they update live when the
-  // Preferences dialog is saved (prefsStore notifies → component re-renders
-  // → redraw useCallback deps change → canvas repaints).
+  // Label sizes come from user preferences so they update live when Settings
+  // changes (prefsStore notifies → component re-renders → canvas repaints).
   const elementLabelSize   = usePrefsStore(s => s.prefs.elementLabelSize)
   const dimensionLabelSize = usePrefsStore(s => s.prefs.dimensionLabelSize)
   const defaultDotRadius   = usePrefsStore(s => s.prefs.dotDefaultSize)
@@ -74,12 +71,8 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
     [elements, collections, dimensions, scores, defaultDotRadius, elementLabelSize, dimensionLabelSize]
   )
 
-  // Wraps updateMapConfig + IPC so changes made in either window stay in sync.
-  // Map windows send broadcastMapConfig → main → Score Window's onMapConfig
-  // listener → Score Window re-broadcasts full state to all maps.
   function updateConfig(changes: Partial<CartesianMapConfig> | Partial<SemanticMapConfig>): void {
     updateMapConfig(mapId, changes)
-    window.api?.broadcastMapConfig(mapId, changes as Record<string, unknown>)
   }
 
   // ── Canvas refs ───────────────────────────────────────────────────────────────
@@ -110,12 +103,11 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
   // drives it sits in the title bar. Deliberately not persisted.
   const [sidebarOpen,    setSidebarOpen]    = useState(false)
 
-  // A browser tile supplies its own history bridge; a desktop map window uses IPC.
-  const mapHost = useContext(MapHostContext)
-  const historyBridge = mapHost?.history ?? window.api
+  const mapHost = useMapHost()
+  const historyBridge = mapHost.history
 
-  // A map modal owns keyboard interaction while it is visible. Tell main to
-  // gate native Undo/Redo; cleanup also releases a block if this renderer exits.
+  // A map modal owns keyboard interaction while it is visible. Lock Undo/Redo
+  // for this tile; cleanup releases the lock if the tile unmounts.
   const historyModalOpen =
     elementModal !== null || bulkModalIds.length > 0 || dimensionModal !== null
   useEffect(() => {
@@ -125,28 +117,12 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
     }
   }, [historyModalOpen, historyBridge])
 
-  // Map windows do not own history. They bracket gestures through the bridge
-  // so the authoritative Score Window captures one snapshot around every score
-  // drag or compound edit, however many fine-grained updates it receives.
+  // Bracket drags and compound edits so history captures one snapshot per gesture.
   const gesture = useHistoryGesture(historyBridge)
 
-  /**
-   * Drops every kind of selection — the transient single highlight and the
-   * multi-selection — here and in every other window.
-   *
-   * Both broadcasts are required, and a half-clear is worse than none. A map
-   * window doesn't own the selection: the Score Window does, and it answers any
-   * selection message by pushing full state back to every map. Broadcasting the
-   * single clear alone triggers that push while the Score Window still holds
-   * the old multi-selection, so the ids we just cleared locally arrive back
-   * milliseconds later and the dots re-light — which reads as the click having
-   * done nothing at all.
-   */
   const deselectAll = useCallback(() => {
     selectElement(null)
     clearElementSelection()
-    window.api?.broadcastSelection(null, true)
-    window.api?.broadcastMultiSelection([])
   }, [selectElement, clearElementSelection])
 
   // Shift-click updates both layers of selection: the group used for batch
@@ -159,15 +135,13 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
       ? elementId
       : (selectedIds[selectedIds.length - 1] ?? null)
     selectElement(anchorId)
-    window.api?.broadcastSelection(anchorId, anchorId === null)
-    window.api?.broadcastMultiSelection(selectedIds)
   }
 
   // Escape closes any map picker and clears all selection on every map type.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
-      if (mapHost && !mapHost.isActive()) return
+      if (!mapHost.isActive()) return
       // One Escape, one interaction: an open picker closes before selection clears.
       if (picker) {
         setPicker(null)
@@ -303,13 +277,11 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
     movedRef.current = false
     setCursor('grabbing')
     selectElement(hit.elementId)
-    window.api?.broadcastSelection(hit.elementId)
     // Grabbing a dot outside the current multi-selection replaces it, the way
     // clicking one always has. Grabbing one inside it leaves it alone, so the
     // group stays draggable.
     if (map.grabSelects && !selectedIds.includes(hit.elementId)) {
       selectElements([hit.elementId])
-      window.api?.broadcastMultiSelection([hit.elementId])
     }
     e.preventDefault()
     redraw()
@@ -331,7 +303,6 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
       if (updates.length > 0) {
         gesture.begin()
         setScores(updates)
-        for (const u of updates) window.api?.broadcastScore(u.elementId, u.targetId, u.value)
       }
       movedRef.current = true
       setCursor('grabbing')
@@ -362,7 +333,6 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
       redraw()
     } else {
       selectElement(null)
-      window.api?.broadcastSelection(null)
     }
   }
 
@@ -375,10 +345,8 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
       if (now) {
         const existing = useAppStore.getState().selectedElementIds
         selectElements([...new Set([...existing, ...now.map.dotsIn(lasso)])])
-        window.api?.broadcastMultiSelection(useAppStore.getState().selectedElementIds)
         if (now.map.grabSelects) {
           selectElement(null)
-          window.api?.broadcastSelection(null)
         }
       }
       // movedRef stays set: handleClick reads it to suppress this gesture's click.
@@ -465,13 +433,11 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
     <div className={`${styles.panelWindowed} ${sidebarOpen ? styles.panelSidebarOpen : ''}`}>
       <MapWindowChrome
         title={config.title}
-        filePath={filePath}
-        isDirty={isDirty}
         sidebarOpen={sidebarOpen}
         onRename={title => updateConfig({ title })}
         onToggleSidebar={() => {
-          // A browser tile too narrow for controls plus a useful plot maximizes first.
-          if (!sidebarOpen) mapHost?.ensureRoom(SIDEBAR_WIDTH + MIN_MAP_WIDTH, 0)
+          // A tile too narrow for controls plus a useful plot maximizes first.
+          if (!sidebarOpen) mapHost.ensureRoom(SIDEBAR_WIDTH + MIN_MAP_WIDTH, 0)
           setSidebarOpen(open => !open)
         }}
       />
@@ -497,10 +463,7 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
           <ElementDetailModal
             elementId={elementModal}
             onClose={(changes) => {
-              if (changes) {
-                updateElement(elementModal, changes)
-                window.api?.broadcastElement(elementModal, changes as Record<string, unknown>)
-              }
+              if (changes) updateElement(elementModal, changes)
               setElementModal(null)
             }}
           />
@@ -511,10 +474,7 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
           <DimensionDetailModal
             dimensionId={dimensionModal}
             onClose={(changes) => {
-              if (changes) {
-                updateDimension(dimensionModal, changes)
-                window.api?.broadcastDimension(dimensionModal, changes as Record<string, unknown>)
-              }
+              if (changes) updateDimension(dimensionModal, changes)
               setDimensionModal(null)
             }}
           />
@@ -536,7 +496,6 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
                       ? { ...changes.fields, collectionIds: changes.collectionIds[id] }
                       : changes.fields
                     updateElement(id, forElement)
-                    window.api?.broadcastElement(id, forElement as Record<string, unknown>)
                   }
                 } finally {
                   gesture.end()

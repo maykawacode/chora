@@ -37,7 +37,6 @@
 }
 
 .header button {
-  -webkit-app-region: no-drag;
   min-height: var(--size-control);
   padding: var(--space-one) var(--space-three);
   border: 1px solid var(--color-border-control);

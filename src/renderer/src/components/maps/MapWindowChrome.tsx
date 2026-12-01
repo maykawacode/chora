@@ -1,12 +1,9 @@
-import { useContext, useRef, useState } from 'react'
-import { MapHostContext } from './mapHost'
-import type { MapWindowAction } from '../../../../shared/contracts'
+import { useRef, useState } from 'react'
+import { useMapHost, type MapTileAction } from './mapHost'
 import styles from './MapPanel.module.css'
 
 interface Props {
   title: string
-  filePath: string | null
-  isDirty: boolean
   sidebarOpen: boolean
   onRename: (title: string) => void
   onToggleSidebar: () => void
@@ -16,17 +13,17 @@ const CLOSE_GLYPH = 'M3.5 3.5 8.5 8.5M8.5 3.5 3.5 8.5'
 const ZOOM_GLYPH = 'M3 6h6M6 3v6'
 
 interface MapChromeButtonProps {
-  action: MapWindowAction
+  action: MapTileAction
   label: string
   glyph: string
 }
 
 function MapChromeButton({ action, label, glyph }: MapChromeButtonProps): React.JSX.Element {
-  const host = useContext(MapHostContext)
+  const host = useMapHost()
   return (
     <button
       className={styles.windowControl}
-      onClick={() => host ? host.control(action) : window.api.controlMapWindow(action)}
+      onClick={() => host.control(action)}
       title={label}
       aria-label={`${label} window`}
     >
@@ -62,17 +59,11 @@ function SidebarToggle({ open, onToggle }: { open: boolean; onToggle: () => void
 
 export function MapWindowChrome({
   title,
-  filePath,
-  isDirty,
   sidebarOpen,
   onRename,
   onToggleSidebar
 }: Props): React.JSX.Element {
-  const host = useContext(MapHostContext)
-  // A browser tile groups Close and Zoom with the panel toggle at the top right
-  // and leaves the file name and Unsaved badge to the page banner; a desktop
-  // map window keeps its controls on the left, as macOS places them.
-  const inTile = host !== null
+  const host = useMapHost()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -92,18 +83,10 @@ export function MapWindowChrome({
   return (
     <>
       <div
-        className={`${styles.titleBar} ${inTile ? styles.titleBarTile : ''}`}
-        data-movable={host?.beginTileMove ? '' : undefined}
-        onPointerDown={host?.beginTileMove}
+        className={styles.titleBar}
+        data-movable={host.beginTileMove ? '' : undefined}
+        onPointerDown={host.beginTileMove}
       >
-        {!inTile && (
-          <div className={styles.windowControls} aria-label="Window controls">
-            <MapChromeButton action="close" label="Close" glyph={CLOSE_GLYPH} />
-            <MapChromeButton action="minimize" label="Minimize" glyph="M3 6h6" />
-            <MapChromeButton action="zoom" label="Zoom" glyph={ZOOM_GLYPH} />
-          </div>
-        )}
-
         <div className={styles.titleGroup}>
           {editing ? (
             <input
@@ -122,18 +105,12 @@ export function MapWindowChrome({
               {title}
             </span>
           )}
-          {isDirty && !inTile && <span className="unsavedBadge">Unsaved</span>}
-          {!editing && filePath && !inTile && <span className={styles.titleFileName}>{filePath.split('/').pop()}</span>}
         </div>
       </div>
 
       <div className={styles.windowedSidebarToggle}>
-        {host && (
-          <>
-            <MapChromeButton action="close" label="Close" glyph={CLOSE_GLYPH} />
-            <MapChromeButton action="zoom" label={host.zoomLabel} glyph={ZOOM_GLYPH} />
-          </>
-        )}
+        <MapChromeButton action="close" label="Close" glyph={CLOSE_GLYPH} />
+        <MapChromeButton action="zoom" label={host.zoomLabel} glyph={ZOOM_GLYPH} />
         <SidebarToggle open={sidebarOpen} onToggle={onToggleSidebar} />
       </div>
     </>

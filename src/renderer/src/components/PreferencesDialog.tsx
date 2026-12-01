@@ -33,10 +33,6 @@ export function PreferencesDialog({ onClose }: Props): React.JSX.Element {
 
     setPrefs(next)
     window.api?.savePreferences(next)
-    // Push updated prefs to all open map BrowserWindows. Each has its own
-    // renderer process with its own prefsStore, so they won't see the change
-    // unless we explicitly relay it over IPC.
-    window.api?.broadcastPrefs(next)
     onClose()
   }
 

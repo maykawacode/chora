@@ -1,6 +1,5 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 import { useOverlay } from '../lib/overlayStack'
-import { CANCEL_MODAL_EVENT } from './ModalShell'
 
 interface ConfirmationDiscProps {
   title: ReactNode
@@ -74,13 +73,6 @@ export function ConfirmationDisc({
   // Focus lands on the disc itself, never the action, so Enter cannot confirm
   // a destructive choice the moment it appears.
   useOverlay(onCancel, discRef)
-
-  useEffect(() => {
-    window.api?.setModalOpen?.(true)
-    const closeOnAppQuit = (): void => onCancel()
-    window.addEventListener(CANCEL_MODAL_EVENT, closeOnAppQuit)
-    return () => window.removeEventListener(CANCEL_MODAL_EVENT, closeOnAppQuit)
-  }, [onCancel])
 
   return (
     <div

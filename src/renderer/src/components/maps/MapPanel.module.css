@@ -12,7 +12,8 @@
 
 /* White and borderless so the title bar flows directly into the map field.
    A fixed height keeps the map still when the title switches to its rename
-   field, and matches the offset the axis pickers assume. */
+   field, and matches the offset the axis pickers assume. Close, Zoom and the
+   panel toggle share the right (12px inset + 12 + 8 + 12 + 8 + 22px toggle + 8px). */
 .titleBar {
   position: relative;
   display: flex;
@@ -22,36 +23,15 @@
   align-items: center;
   justify-content: space-between;
   background: var(--map-background);
-  padding: 0 42px 0 78px; /* raw: right clears the panel toggle (12px inset + 22 + 8) */
+  padding: 0 82px 0 var(--space-three); /* raw: right clears control group width */
   overflow: hidden;
   transition: margin-right var(--map-sidebar-motion);
   user-select: none;
-  -webkit-app-region: drag;
 }
 
-/* A browser tile has no controls on the left; Close, Zoom and the panel
-   toggle share the right (12px inset + 12 + 8 + 12 + 8 + 22px toggle + 8px),
-   inset as far from the right edge as the title is from the left. */
-.titleBarTile {
-  padding-left: var(--space-three);
-  padding-right: 82px; /* raw: control group width */
-}
-
-/* A browser tile moves by dragging its title bar. */
+/* A tile moves by dragging its title bar. */
 .titleBar[data-movable] {
   cursor: grab;
-}
-
-.windowControls {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  gap: var(--space-two);
-  z-index: 1;
-  -webkit-app-region: no-drag;
 }
 
 .windowControl,
@@ -61,7 +41,6 @@
   color: var(--color-text-secondary);
   cursor: pointer;
   padding: 0;
-  -webkit-app-region: no-drag;
 }
 
 .windowControl {
@@ -87,7 +66,6 @@
   gap: var(--space-two);
   min-width: 0;
   z-index: 1;
-  -webkit-app-region: no-drag;
 }
 
 .title {
@@ -95,18 +73,6 @@
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
   cursor: text;
-  -webkit-app-region: no-drag;
-}
-
-.titleFileName {
-  font-size: var(--font-size-control);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-disabled);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 200px;
-  -webkit-app-region: no-drag;
 }
 
 .titleInput {
@@ -126,7 +92,6 @@
   outline: none;
   min-width: 80px;
   max-width: 240px;
-  -webkit-app-region: no-drag;
 }
 
 /* Sidebar toggle — sits at the right end of the title bar, the conventional
@@ -148,7 +113,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-two);
-  -webkit-app-region: no-drag;
 }
 
 .axisPicker {

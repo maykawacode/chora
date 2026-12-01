@@ -1,20 +1,10 @@
-// ── App.tsx — Score Window root ───────────────────────────────────────────────
+// ── App.tsx — Application root ────────────────────────────────────────────────
 //
-// This is the top-level component of the Score Window (main window). It owns:
-//
-//   • The Zustand app state and document-workflow coordination
-//   • All modal dialog visibility state
-//   • IPC listeners for map window events (score updates, map closes, config changes)
-//   • The suppressBroadcast ref that prevents IPC feedback loops
-//   • Preferences loading on startup
-//
-// Architecture: Score Window is the single source of truth. Map windows are
-// read-only displays — they send back only fine-grained score drags and config
-// changes. Every other mutation flows through this component.
+// Top-level component owning document-workflow coordination, menu action
+// dispatch, and modal dialog state over the shared Zustand store.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAppStore } from './store/appStore'
-import { usePrefsStore } from './store/prefsStore'
 import { history } from './store/history'
 import { ScoreWindow, type ScorePanesLayout } from './components/ScoreWindow/ScoreWindow'
 import { CreateMapDialog } from './components/maps/CreateMap'
@@ -24,8 +14,7 @@ import { PreferencesDialog } from './components/PreferencesDialog'
 import { showStatusNotice } from './components/ScoreWindow/statusLine'
 import { WelcomeDialog, type StartHandlers } from './components/WelcomeDialog'
 import { ConfirmationDisc } from './components/ConfirmationDisc'
-import { CANCEL_MODAL_EVENT, ModalShell } from './components/ModalShell'
-import { serializeSession } from './lib/parser'
+import { ModalShell } from './components/ModalShell'
 import {
   chooseSpreadsheetImport,
   exportDocument,
@@ -35,13 +24,10 @@ import {
   saveDocument,
   type ImportPreviewData
 } from './lib/documentWorkflows'
-import type { CartesianMapConfig, SemanticMapConfig, Element, Dimension, MapType } from './lib/types'
+import type { MapType } from './lib/types'
 import { hostCapabilities } from './lib/host'
 import { CHORA_COPYRIGHT, CHORA_LICENSE, CHORA_NAME, CHORA_PRONUNCIATION, CHORA_TAGLINE } from './lib/identity'
 import styles from './App.module.css'
-import { encodeMapStateEnvelope } from '../../shared/contracts'
-
-type StoreState = ReturnType<typeof useAppStore.getState>
 
 
 function AboutDialog({ version, onClose }: { version: string; onClose: () => void }): React.JSX.Element {
@@ -67,30 +53,17 @@ function AboutDialog({ version, onClose }: { version: string; onClose: () => voi
   )
 }
 
-/** One canonical payload shape for every Score Window → map state push. */
-function encodeStateEnvelope(state: StoreState): string {
-  return encodeMapStateEnvelope({
-    isDirty: state.isDirty,
-    filePath: state.filePath,
-    session: serializeSession(state),
-    selectedElementId: state.selectedElementId,
-    selectedElementIds: state.selectedElementIds
-  })
-}
-
 /**
- * The one dialog in front of the Score Window. Welcome, an import preview and
- * an update notice are separate layers beneath it: a confirmation can open
- * over each of them.
+ * The one dialog in front of the workspace. Start page and import preview are
+ * separate layers beneath it so a confirmation can open over each of them.
  */
 type Dialog =
-  | { kind: 'quit' | 'discard' | 'replace-on-import' | 'starters' | 'settings' | 'about' }
+  | { kind: 'discard' | 'replace-on-import' | 'starters' | 'settings' | 'about' }
   | { kind: 'create-map'; type: MapType }
 
-type Confirmation = Extract<Dialog['kind'], 'quit' | 'discard' | 'replace-on-import'>
+type Confirmation = Extract<Dialog['kind'], 'discard' | 'replace-on-import'>
 
 const CONFIRMATIONS: Record<Confirmation, { title: string; detail: ReactNode; actionLabel: string }> = {
-  'quit':              { title: 'Quit without saving?',     detail: <>Unsaved changes<br />will be lost.</>, actionLabel: 'Yes, quit' },
   'discard':           { title: 'Discard unsaved changes?', detail: <>Unsaved changes<br />will be lost.</>, actionLabel: 'Discard changes' },
   'replace-on-import': { title: 'Replace current session?', detail: <>Existing data<br />will be replaced.</>, actionLabel: 'Replace session' }
 }
@@ -116,7 +89,6 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps =
   const loadSession   = useAppStore(s => s.loadSession)
   const resetToEmpty  = useAppStore(s => s.resetToEmpty)
   const selectElement  = useAppStore(s => s.selectElement)
-  const selectDimension = useAppStore(s => s.selectDimension)
   const selectElements = useAppStore(s => s.selectElements)
   const hasDocumentContent = useAppStore(s =>
     s.elements.length > 0 || s.collections.length > 0 || s.dimensions.length > 0 || s.maps.length > 0
@@ -124,32 +96,13 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps =
 
   // ── Modal visibility state ────────────────────────────────────────────────────
 
-  // Show the welcome dialog on startup unless a file will be auto-reopened.
-  // Prefs are pre-loaded before React mounts so this initial value is stable.
-  const [showWelcome, setShowWelcome] = useState(() => {
-    const { prefs } = usePrefsStore.getState()
-    return !(prefs.reopenLastFile && !!prefs.lastFilePath)
-  })
-
+  const [showWelcome,   setShowWelcome]   = useState(true)
   const [dialog,        setDialog]        = useState<Dialog | null>(null)
   const [importPreview, setImportPreview] = useState<ImportPreviewData | null>(null)
   const closeDialog = (): void => setDialog(null)
 
-  // True while any modal is open — used to bring the Score Window to the front
-  // so it is not obscured by map BrowserWindows
-  const isModalOpen = showWelcome || dialog !== null || importPreview !== null
-
-  // ── suppressBroadcast ref ─────────────────────────────────────────────────────
-  //
-  // When a map window sends back a score update via IPC, App.tsx calls
-  // setScore() on the store. The Zustand subscriber in the useEffect below
-  // would then immediately broadcast the full state back to all maps — creating
-  // a feedback loop. Setting this ref to true before the setScore call and back
-  // to false after prevents the broadcast from firing.
-
-  const suppressBroadcast = useRef(false)
-  // A second Save must never race an older temp-file rename. Callers share the
-  // one in-flight result; after it settles, a later request can capture a fresh
+  // A second Save must never race an older write. Callers share the one
+  // in-flight result; after it settles, a later request can capture a fresh
   // frame if changes remain.
   const saveInFlight = useRef<Promise<boolean> | null>(null)
 
@@ -161,206 +114,12 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps =
     discardConfirmationResolver.current = null
   }, [])
 
-  /** Abandons every transient modal draft before the application evaluates quit. */
-  function cancelOpenModalViews(): void {
-    window.dispatchEvent(new Event(CANCEL_MODAL_EVENT))
-    setShowWelcome(false)
-    setDialog(null)
-    setImportPreview(null)
-
-    const resolveDiscard = discardConfirmationResolver.current
-    discardConfirmationResolver.current = null
-    resolveDiscard?.(false)
-  }
-
-  /** Fine-grained map updates must not echo a full state payload to their sender. */
-  function withoutStateBroadcast<T>(fn: () => T): T {
-    suppressBroadcast.current = true
-    try {
-      return fn()
-    } finally {
-      suppressBroadcast.current = false
-    }
-  }
-
-  // ── Auto-reopen last file ─────────────────────────────────────────────────────
-  //
-  // Preferences are already loaded into the store before React mounts (see
-  // main.tsx). This effect just handles the file-reopen side effect.
-
+  // Clear single-element highlight when the window loses focus.
   useEffect(() => {
-    const { prefs } = usePrefsStore.getState()
-    if (prefs.reopenLastFile && prefs.lastFilePath) {
-      openDocument(prefs.lastFilePath).then(loaded => {
-        // Auto-reopen initially suppresses Welcome, so failure restores a
-        // recovery path instead of leaving an unexplained empty window.
-        if (!loaded) setShowWelcome(true)
-      })
-    }
-  }, [])
-
-  // ── State broadcast to map windows ───────────────────────────────────────────
-  //
-  // Subscribes to the Zustand store directly (not via a hook) so the callback
-  // runs outside of React's render cycle — necessary for fine-grained IPC.
-
-  useEffect(() => {
-    return useAppStore.subscribe((_state, prevState) => {
-      // A history no-op can correct isDirty in a nested store update. Always
-      // encode the live store so this listener never broadcasts the stale outer
-      // notification after that correction.
-      const liveState = useAppStore.getState()
-
-      // Open a new BrowserWindow for any map that just appeared in the session
-      const prevIds = new Set(prevState.maps.map(m => m.id))
-      for (const map of liveState.maps) {
-        if (!prevIds.has(map.id)) {
-          window.api.openMap(map.id, encodeStateEnvelope(liveState))
-        }
-      }
-
-      // Close a BrowserWindow for any map removed by Undo, Redo, Import, or
-      // another state replacement. User-initiated closes are already gone, so
-      // closeMap is intentionally a harmless no-op in that case.
-      const nextIds = new Set(liveState.maps.map(m => m.id))
-      for (const map of prevState.maps) {
-        if (!nextIds.has(map.id)) window.api.closeMap(map.id)
-      }
-
-      // Broadcast full state to all open map windows (unless we're mid-IPC-receive)
-      if (!suppressBroadcast.current) {
-        window.api.broadcastState(encodeStateEnvelope(liveState))
-      }
-    })
-  }, [])
-
-  // ── IPC listeners from map windows ───────────────────────────────────────────
-
-  useEffect(() => {
-    const removeHistoryTransaction = window.api.onHistoryTransaction((ownerId, phase) => {
-      if (phase === 'begin') history.begin(ownerId)
-      else history.end(ownerId)
-    })
-
-    // Fine-grained score from a map window drag — apply without re-broadcasting
-    const removeScore = window.api.onScore((elementId, dimensionId, value) => {
-      const state = useAppStore.getState()
-      if (!state.elements.some(element => element.id === elementId)) return
-      if (!state.dimensions.some(dimension => dimension.id === dimensionId)) return
-      withoutStateBroadcast(() => state.setScore(elementId, dimensionId, value))
-    })
-
-    // Map config change (axis swap, flip, title rename) from a map window
-    const removeConfig = window.api.onMapConfig((mapId, changes) => {
-      const state = useAppStore.getState()
-      if (!state.maps.some(map => map.id === mapId)) return
-      state.updateMapConfig(
-        mapId,
-        changes as Partial<CartesianMapConfig> | Partial<SemanticMapConfig>
-      )
-    })
-
-    // Map window closed by the user — remove its config from the session
-    const removeMapClosed = window.api.onMapClosed((mapId) => {
-      const state = useAppStore.getState()
-      if (state.maps.some(map => map.id === mapId)) state.removeMap(mapId)
-    })
-
-    // Element property change from a map window's right-click modal.
-    // Suppress the Zustand subscription during the update so the subscription
-    // doesn't broadcast, then explicitly push the fresh state to all map windows.
-    const removeElementUpdate = window.api.onElementUpdate((elementId, changes) => {
-      const before = useAppStore.getState()
-      if (!before.elements.some(element => element.id === elementId)) return
-      withoutStateBroadcast(() => before.updateElement(elementId, changes as Partial<Element>))
-      const s = useAppStore.getState()
-      window.api.broadcastState(encodeStateEnvelope(s))
-    })
-
-    // Dimension property change from a map window's right-click modal, applied
-    // the same way as element updates.
-    const removeDimensionUpdate = window.api.onDimensionUpdate((dimensionId, changes) => {
-      const before = useAppStore.getState()
-      if (!before.dimensions.some(dimension => dimension.id === dimensionId)) return
-      withoutStateBroadcast(() => before.updateDimension(dimensionId, changes as Partial<Dimension>))
-      window.api.broadcastState(encodeStateEnvelope(useAppStore.getState()))
-    })
-
-    // New collection created inline from a map window modal. It persists at the
-    // moment the user clicks Add, so broadcast it immediately even if the modal
-    // is later cancelled and no element update follows.
-    const removeCollectionAdd = window.api.onCollectionAdd((id, name) => {
-      const before = useAppStore.getState()
-      if (before.collections.some(collection => collection.id === id)) return
-      withoutStateBroadcast(() => before.addCollection(name, id))
-      window.api.broadcastState(encodeStateEnvelope(useAppStore.getState()))
-    })
-
-    const removeCancelModals = window.api.onCancelModals(cancelOpenModalViews)
-
-    // Quit requested — show confirm dialog if dirty, otherwise let it proceed
-    const removeQuitRequested = window.api.onQuitRequested(() => {
-      cancelOpenModalViews()
-      if (useAppStore.getState().isDirty) {
-        setDialog({ kind: 'quit' })
-      } else {
-        window.api.confirmQuit()
-      }
-    })
-
-    return () => {
-      removeHistoryTransaction()
-      removeScore()
-      removeConfig()
-      removeMapClosed()
-      removeElementUpdate()
-      removeDimensionUpdate()
-      removeCollectionAdd()
-      removeCancelModals()
-      removeQuitRequested()
-    }
-  }, [])
-
-  // Keep native menu availability synchronized with the authoritative history.
-  useEffect(() => history.onAvailability(({ canUndo, canRedo }) => {
-    window.api.setHistoryAvailability(canUndo, canRedo)
-  }), [])
-
-  // ── Selection sync ────────────────────────────────────────────────────────────
-  //
-  // Map windows drive selection: clicking a dot sends selection:update to main,
-  // which relays it here. We apply it and the Zustand subscriber broadcasts it
-  // back to all maps via selectedElementId in the state envelope.
-  //
-  // Losing focus to a map window clears selection so the red ring disappears
-  // until the user explicitly clicks a dot.
-
-  useEffect(() => {
-    const removeSelection = window.api.onSelection((elementId, clearDimension) => {
-      selectElement(elementId)
-      if (clearDimension) selectDimension(null)
-    })
-
-    const removeMultiSelection = window.api.onMultiSelection((ids) => {
-      selectElements(ids)
-    })
-
     const handleBlur = (): void => { selectElement(null) }
     window.addEventListener('blur', handleBlur)
-
-    return () => { removeSelection(); removeMultiSelection(); window.removeEventListener('blur', handleBlur) }
-  }, [selectElement, selectDimension, selectElements])
-
-  // ── Modal z-order ─────────────────────────────────────────────────────────────
-  //
-  // Notifies the main process when any modal opens so it can call
-  // focus()+moveTop() on the Score Window, preventing map BrowserWindows from
-  // covering the modal. Uses optional chaining on both window.api AND the method
-  // because the preload may not have been rebuilt yet in development.
-
-  useEffect(() => {
-    window.api?.setModalOpen?.(isModalOpen)
-  }, [isModalOpen])
+    return () => { window.removeEventListener('blur', handleBlur) }
+  }, [selectElement])
 
   // ── Title bar ─────────────────────────────────────────────────────────────────
 
@@ -413,7 +172,6 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps =
   async function handleNew(): Promise<void> {
     if (!await mayReplaceDocument()) return
     history.replaceDocument(() => resetToEmpty())
-    window.api.restoreMainWindowBounds()
   }
 
   async function handleOpen(): Promise<boolean> {
@@ -436,7 +194,7 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps =
     const pending = saveInFlight.current
     if (pending) return pending
 
-    const operation = saveDocument(forceDialog, withoutStateBroadcast)
+    const operation = saveDocument(forceDialog)
     saveInFlight.current = operation
     try {
       return await operation
@@ -459,7 +217,6 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps =
   }
 
   async function confirmDiscard(): Promise<boolean> {
-    await window.api.focusMainWindow()
     discardConfirmationResolver.current?.(false)
     setDialog({ kind: 'discard' })
     return new Promise(resolve => {
@@ -498,7 +255,6 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps =
   /** What a confirmation disc's arrow and dismissal do. */
   function confirmationAnswers(kind: Confirmation): { onAction: () => void; onCancel: () => void } {
     switch (kind) {
-      case 'quit':              return { onAction: () => window.api.confirmQuit(), onCancel: closeDialog }
       case 'discard':           return { onAction: () => resolveDiscardConfirmation(true), onCancel: () => resolveDiscardConfirmation(false) }
       case 'replace-on-import': return { onAction: applyImportPreview, onCancel: closeDialog }
     }

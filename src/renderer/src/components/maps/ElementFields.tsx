@@ -127,7 +127,6 @@ export function CollectionsField({ stateOf, onToggle, onCreated, className = '' 
     const name = newName.trim()
     if (!name) return
     const id = addCollection(name)
-    window.api?.broadcastNewCollection(id, name)
     onCreated(id)
     setNewName('')
   }

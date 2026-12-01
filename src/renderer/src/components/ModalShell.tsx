@@ -1,7 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useOverlay } from '../lib/overlayStack'
-
-export const CANCEL_MODAL_EVENT = 'chora:cancel-modals'
 
 interface Props {
   children: ReactNode
@@ -58,12 +56,6 @@ export function ModalShell({
 
   // Escape goes to the topmost overlay only; a non-dismissable one swallows it.
   useOverlay(dismissOnEscape ? onClose : null)
-
-  useEffect(() => {
-    const closeOnAppQuit = (): void => onClose()
-    window.addEventListener(CANCEL_MODAL_EVENT, closeOnAppQuit)
-    return () => window.removeEventListener(CANCEL_MODAL_EVENT, closeOnAppQuit)
-  }, [onClose])
 
   return (
     <div
