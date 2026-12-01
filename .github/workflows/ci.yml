@@ -48,9 +48,6 @@ jobs:
       - name: Unused code
         run: npm run knip
 
-      - name: Build production bundles
-        run: npm run build
-
       - name: Build browser version
         run: npm run web:build
 

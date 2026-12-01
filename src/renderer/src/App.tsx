@@ -24,7 +24,6 @@ import { PreferencesDialog } from './components/PreferencesDialog'
 import { showStatusNotice } from './components/ScoreWindow/statusLine'
 import { WelcomeDialog, type StartHandlers } from './components/WelcomeDialog'
 import { ConfirmationDisc } from './components/ConfirmationDisc'
-import { UpdateNoticeDialog } from './components/UpdateNoticeDialog'
 import { CANCEL_MODAL_EVENT, ModalShell } from './components/ModalShell'
 import { serializeSession } from './lib/parser'
 import {
@@ -41,7 +40,6 @@ import { hostCapabilities } from './lib/host'
 import { CHORA_COPYRIGHT, CHORA_LICENSE, CHORA_NAME, CHORA_PRONUNCIATION, CHORA_TAGLINE } from './lib/identity'
 import styles from './App.module.css'
 import { encodeMapStateEnvelope } from '../../shared/contracts'
-import type { UpdateNotice } from '../../shared/updateNotice'
 
 type StoreState = ReturnType<typeof useAppStore.getState>
 
@@ -135,12 +133,11 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps =
 
   const [dialog,        setDialog]        = useState<Dialog | null>(null)
   const [importPreview, setImportPreview] = useState<ImportPreviewData | null>(null)
-  const [updateNotice,  setUpdateNotice]  = useState<UpdateNotice | null>(null)
   const closeDialog = (): void => setDialog(null)
 
   // True while any modal is open — used to bring the Score Window to the front
   // so it is not obscured by map BrowserWindows
-  const isModalOpen = showWelcome || dialog !== null || importPreview !== null || updateNotice !== null
+  const isModalOpen = showWelcome || dialog !== null || importPreview !== null
 
   // ── suppressBroadcast ref ─────────────────────────────────────────────────────
   //
@@ -158,12 +155,6 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps =
 
   // New/Open await the user's decision without falling back to a native dialog.
   const discardConfirmationResolver = useRef<((confirmed: boolean) => void) | null>(null)
-
-  // Modal state read from inside the update-notice callback, which resolves
-  // long after the render that scheduled it. Seeded with the first render's
-  // values so it is correct even if the answer arrives immediately.
-  const modalSnapshot = useRef({ showWelcome, isModalOpen })
-  const welcomeAtLaunch = useRef(showWelcome)
 
   useEffect(() => () => {
     discardConfirmationResolver.current?.(false)
@@ -206,32 +197,6 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps =
         if (!loaded) setShowWelcome(true)
       })
     }
-  }, [])
-
-  // ── Update notice ────────────────────────────────────────────────────────────
-  //
-  // The check runs in the main process from app.whenReady(), so asking for it
-  // here usually costs nothing. The Welcome dialog is never held waiting on it:
-  // a notice that arrives late simply layers above whatever is already there.
-
-  useEffect(() => {
-    let cancelled = false
-
-    void window.api.getUpdateNotice().then(notice => {
-      if (cancelled || !notice) return
-      if (notice.id === usePrefsStore.getState().prefs.dismissedNoticeId) return
-
-      // Only interrupt a launch that is still sitting where it started. If the
-      // user has already picked a file, opened Settings, or begun an import,
-      // the moment for a notice has passed and it waits for the next launch.
-      const { showWelcome: welcomeOpen, isModalOpen: anyModalOpen } = modalSnapshot.current
-      if (anyModalOpen && !welcomeOpen) return
-      if (welcomeAtLaunch.current && !welcomeOpen) return
-
-      setUpdateNotice(notice)
-    })
-
-    return () => { cancelled = true }
   }, [])
 
   // ── State broadcast to map windows ───────────────────────────────────────────
@@ -397,10 +362,6 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps =
     window.api?.setModalOpen?.(isModalOpen)
   }, [isModalOpen])
 
-  useEffect(() => {
-    modalSnapshot.current = { showWelcome, isModalOpen }
-  }, [showWelcome, isModalOpen])
-
   // ── Title bar ─────────────────────────────────────────────────────────────────
 
   useEffect(() => {
@@ -439,20 +400,6 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps =
   }, [filePath, isDirty])   // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── File handlers ─────────────────────────────────────────────────────────────
-
-  /**
-   * Records the notice as seen and closes it.
-   *
-   * Following the link counts as seeing it too: someone who has already opened
-   * the releases page does not need telling again on the next launch.
-   */
-  function dismissUpdateNotice(notice: UpdateNotice): void {
-    const updated = { ...usePrefsStore.getState().prefs, dismissedNoticeId: notice.id }
-    usePrefsStore.getState().setPrefs(updated)
-    window.api.savePreferences(updated)
-    window.api.broadcastPrefs(updated)
-    setUpdateNotice(null)
-  }
 
   function notifyDownload(kind: Parameters<typeof download>[0]): void {
     showStatusNotice(`Download started: ${download(kind)}`)
@@ -606,20 +553,6 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps =
           ? startPage({ ...start, onClose: () => setShowWelcome(false) })
           : <WelcomeDialog {...start} />
       })()}
-
-      {updateNotice && (
-        <UpdateNoticeDialog
-          notice={updateNotice}
-          onOpen={() => {
-            // window.open is refused by windowSecurity.ts and handed to the
-            // system browser, which re-checks the https scheme the notice
-            // parser already required.
-            window.open(updateNotice.url, '_blank')
-            dismissUpdateNotice(updateNotice)
-          }}
-          onDismiss={() => dismissUpdateNotice(updateNotice)}
-        />
-      )}
     </div>
   )
 }

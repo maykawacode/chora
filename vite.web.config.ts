@@ -25,5 +25,5 @@ export default defineConfig({
     // would refuse it, and every supported browser has native modulepreload.
     modulePreload: { polyfill: false }
   },
-  plugins: [react(), contentSecurityPolicy({ fileScheme: false })]
+  plugins: [react(), contentSecurityPolicy()]
 })

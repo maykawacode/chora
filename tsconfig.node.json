@@ -10,10 +10,7 @@
     "target": "ESNext"
   },
   "include": [
-    "electron.vite.config.*",
     "vite.web.config.*",
-    "build/**/*",
-    "src/main/**/*",
-    "src/preload/**/*"
+    "build/**/*"
   ]
 }

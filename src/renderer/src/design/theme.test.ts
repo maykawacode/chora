@@ -44,7 +44,6 @@ describe('interface theme', () => {
   it('keeps raw presentation colors out of styles and map painters', () => {
     const cssFiles = [rendererRoot, webRoot].flatMap(filesUnder).filter(path => path.endsWith('.css'))
     const canvasFiles = [
-      'MapApp.tsx',
       'components/maps/MapPanel.tsx',
       'components/maps/color.ts',
       'components/maps/cartesian/drawCartesian.ts',

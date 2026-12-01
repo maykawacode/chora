@@ -4,7 +4,6 @@
   "version": "0.1.0-beta.9",
   "private": true,
   "description": "Spatial reasoning for qualitative data",
-  "main": "./out/main/index.js",
   "author": "Matt Mayfield",
   "copyright": "Copyright © 2026 Matt Mayfield",
   "license": "MIT",
@@ -17,10 +16,9 @@
     "url": "https://github.com/maykawacode/chora/issues"
   },
   "scripts": {
-    "electron:install": "install-electron --no",
-    "dev": "npm run electron:install && electron-vite dev",
-    "build": "electron-vite build",
-    "preview": "npm run electron:install && electron-vite preview",
+    "dev": "vite --config vite.web.config.ts",
+    "build": "vite build --config vite.web.config.ts",
+    "preview": "vite preview --config vite.web.config.ts",
     "web:dev": "vite --config vite.web.config.ts",
     "web:build": "vite build --config vite.web.config.ts",
     "web:preview": "vite preview --config vite.web.config.ts",
@@ -32,8 +30,7 @@
     "test": "vitest run",
     "lint": "eslint src",
     "knip": "knip",
-    "check": "npm run typecheck && npm run lint && npm run knip && npm test",
-    "dist": "npm run build && electron-builder --mac dmg --publish never"
+    "check": "npm run typecheck && npm run lint && npm run knip && npm test"
   },
   "dependencies": {
     "svgcanvas": "^2.6.0",
@@ -48,9 +45,6 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^5.0.0",
-    "electron": "^43.4.0",
-    "electron-builder": "^26.15.3",
-    "electron-vite": "^5.0.0",
     "eslint": "^10.13.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "jsdom": "^29.1.1",
@@ -61,41 +55,5 @@
     "typescript-eslint": "^8.71.2",
     "vite": "^7.0.0",
     "vitest": "^3.0.0"
-  },
-  "build": {
-    "appId": "com.mayfield.chora",
-    "productName": "Chora",
-    "artifactName": "${productName}-${version}-${arch}.${ext}",
-    "asar": true,
-    "directories": {
-      "output": "dist",
-      "buildResources": "resources/build"
-    },
-    "files": [
-      "out/**/*",
-      "package.json"
-    ],
-    "extraResources": [
-      {
-        "from": "resources/examples",
-        "to": "examples",
-        "filter": [
-          "**/*"
-        ]
-      }
-    ],
-    "mac": {
-      "target": "dmg",
-      "category": "public.app-category.education",
-      "icon": "resources/build/icon.icns",
-      "minimumSystemVersion": "12.0.0",
-      "identity": "-",
-      "hardenedRuntime": true,
-      "entitlements": "resources/build/entitlements.mac.plist",
-      "entitlementsInherit": "resources/build/entitlements.mac.plist"
-    },
-    "dmg": {
-      "title": "${productName} ${version}"
-    }
   }
 }

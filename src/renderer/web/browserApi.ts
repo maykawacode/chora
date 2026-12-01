@@ -88,7 +88,6 @@ export const browserApi: ChoraApi = {
   readBundledExample: bundled,
 
   getAppVersion:   () => __CHORA_VERSION__,
-  getUpdateNotice: () => Promise.resolve(null),
   onMenuAction:    (cb) => listen(menuListeners, cb),
 
   // Map windows: tiled layout arrives in step 1c.

@@ -1,5 +1,3 @@
-import type { UpdateNotice } from './updateNotice'
-
 export type MarkMode = 'none' | 'circle' | 'element'
 export type ElementShape = 'circle' | 'square' | 'triangle' | 'diamond'
 
@@ -147,23 +145,18 @@ export function mergePreferences(raw: StoredPreferences = {}): Preferences {
   }
 }
 
-export const MENU_ACTIONS = [
-  'undo', 'redo',
-  'new', 'open', 'open-example', 'save', 'save-as',
-  // Browser menu only: saves a snapshot without changing the save target.
-  'download-copy',
-  'import-spreadsheet', 'export-spreadsheet',
-  'create-cartesian', 'create-semantic',
-  'preferences', 'about',
-  // Browser menu only: reopens the start page.
-  'start-page'
-] as const
-
-export type MenuAction = typeof MENU_ACTIONS[number]
+export type MenuAction =
+  | 'undo' | 'redo'
+  | 'new' | 'open' | 'open-example' | 'save' | 'save-as'
+  | 'download-copy'
+  | 'import-spreadsheet' | 'export-spreadsheet'
+  | 'create-cartesian' | 'create-semantic'
+  | 'preferences' | 'about'
+  | 'start-page'
 export type MapWindowAction = 'close' | 'minimize' | 'zoom'
 export type HistoryPhase = 'begin' | 'end'
 
-export interface MapWindowBounds {
+interface MapWindowBounds {
   x: number
   y: number
   width: number
@@ -203,7 +196,6 @@ export interface ChoraApi {
   writeFile: (path: string, data: string) => Promise<void>
   readBundledExample: (fileName: string) => Promise<string>
   getAppVersion: () => string
-  getUpdateNotice: () => Promise<UpdateNotice | null>
   onMenuAction: (cb: (action: MenuAction) => void) => () => void
   openMap: (mapId: string, stateJson: string) => void
   closeMap: (mapId: string) => void
