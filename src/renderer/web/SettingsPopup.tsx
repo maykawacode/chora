@@ -1,8 +1,8 @@
 import { usePrefsStore } from '@renderer/store/prefsStore'
-import { SettingsSections } from '@renderer/components/PreferencesDialog'
+import { SettingsSections } from '@renderer/components/SettingsSections'
 import { CenteredPopup } from '@renderer/components/CenteredPopup'
 import { DEFAULT_PREFERENCES, savePreferences, type Preferences } from '@renderer/lib/preferences'
-import styles from '@renderer/components/PreferencesDialog.module.css'
+import styles from '@renderer/components/SettingsSections.module.css'
 import popup from './SettingsPopup.module.css'
 
 // Settings popup, opened by the strip's gear (StripCommands.tsx). Like edits

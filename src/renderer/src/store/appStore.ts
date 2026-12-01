@@ -1,15 +1,8 @@
 // ── Application state store ───────────────────────────────────────────────────
 //
-// Single source of truth for all session data: elements, collections,
-// dimensions, scores, and map configurations. Built with Zustand so any
-// component can subscribe to exactly the slice it needs without prop drilling.
-//
-// Architecture note:
-//   The Score Window (App.tsx) subscribes to this store and broadcasts the
-//   full serialized state to all open map windows whenever it changes.
-//   Map windows apply incoming state via loadSession() but do NOT write back
-//   through this store — they send fine-grained IPC messages instead.
-//   See App.tsx for the suppressBroadcast ref pattern that prevents loops.
+// Single source of truth for all study data: elements, collections,
+// dimensions, scores, and map configurations. Score views and map tiles read
+// and write through this one Zustand store directly.
 
 import { create } from 'zustand'
 import type {
@@ -42,7 +35,7 @@ interface AppStore extends AppState {
   removeElement:    (id: string) => void
 
   // Collections
-  addCollection:    (name: string, id?: string) => string
+  addCollection:    (name: string) => string
   updateCollection: (id: string, changes: Partial<Collection>) => void
   removeCollection: (id: string) => void
 
@@ -72,7 +65,7 @@ interface AppStore extends AppState {
   selectCollection: (id: string | null) => void
   setActiveTab:     (tab: Tab) => void
 
-  // Multi-select (not persisted; synced across map windows via multiSelection:update IPC)
+  // Multi-select (not persisted; shared between lists and map tiles)
   selectedElementIds:     string[]
   selectElements:          (ids: string[]) => void
   toggleElementSelection:  (id: string) => void
@@ -178,8 +171,8 @@ export const useAppStore = create<AppStore>((set) => ({
   // gray. A gray default made every collection identical, so coloring a map by
   // collection looked broken and — worse — dragged multi-collection mixes
   // toward gray.
-  addCollection: (name, id) => {
-    const collection = newCollection(name, id ? { id } : {})
+  addCollection: (name) => {
+    const collection = newCollection(name)
     set((s) => ({
       collections: [...s.collections, { ...collection, color: paletteColor(s.collections.length) }],
       isDirty: true
@@ -205,10 +198,7 @@ export const useAppStore = create<AppStore>((set) => ({
 
   // ── Membership ───────────────────────────────────────────────────────────────
   //
-  // Membership goes through updateElement's shape rather than a score write:
-  // membership is an element attribute now, so assigning one is the same kind
-  // of edit as recoloring, and it rides the same element:update IPC to the
-  // other windows.
+  // Membership is an element attribute (like color or shape) rather than a score.
 
   // Drives every listed element to the same membership state, rather than
   // flipping each independently — a mixed selection resolves to one answer.
@@ -321,8 +311,7 @@ export const useAppStore = create<AppStore>((set) => ({
 
   // ── Session lifecycle ────────────────────────────────────────────────────────
 
-  // Replaces the entire store state. Used by file open, import, and by
-  // map windows when they receive a 'state:push' broadcast.
+  // Replaces the entire store state (used by file open and spreadsheet import).
   loadSession: (state) => set(s => ({ ...state, studyLoads: s.studyLoads + 1 })),
 
   // Resets to an empty session (File → New)

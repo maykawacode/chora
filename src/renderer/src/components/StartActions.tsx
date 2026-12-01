@@ -2,7 +2,7 @@
 //
 // The three ways to start a study (Example, New, Open), rendered on StartPage.
 
-import styles from './WelcomeDialog.module.css'
+import styles from './StartActions.module.css'
 
 export interface StartHandlers {
   onExample: () => void

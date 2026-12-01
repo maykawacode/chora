@@ -214,8 +214,8 @@ trix-editor:focus {
   cursor: pointer;
 }
 
-/* The disc buttons' shared hover (WelcomeDialog.module.css): the symbol and a
-   ring clear of the circle turn the selection yellow. */
+/* Shared hover for circular action buttons (matches StartActions.module.css):
+   the symbol and a ring clear of the circle turn selection yellow. */
 .confirmationAction:hover {
   color: var(--color-selection-strong);
   box-shadow:

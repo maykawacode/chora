@@ -51,7 +51,7 @@
 .header button:hover { background: var(--color-surface-hover); }
 
 /* The body scrolls; it is also the container whose width decides when
-   Settings' sections stack (PreferencesDialog.module.css). */
+   Settings' sections stack (SettingsSections.module.css). */
 .body {
   min-height: 0;
   overflow-y: auto;

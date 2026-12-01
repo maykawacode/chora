@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { installDomStubs } from '../../test/dom'
 import { DEFAULT_PREFERENCES, type Preferences } from '../lib/preferences'
-import { SettingsSections } from './PreferencesDialog'
+import { SettingsSections } from './SettingsSections'
 
 // The Settings sections built from the settings table: which sections show,
 // and that each kind of control writes its preference.

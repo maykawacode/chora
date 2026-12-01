@@ -1,9 +1,8 @@
 // ── Preferences store ─────────────────────────────────────────────────────────
 //
-// Thin Zustand store that holds the current user preferences in the renderer.
-// Preferences are loaded before React mounts — bootstrap.tsx for the Score
-// Window (desktop and browser), mapMain.tsx for desktop map windows — and
-// saved back to disk whenever the user clicks Save in PreferencesDialog.
+// Thin Zustand store that holds the current user preferences. Preferences are
+// loaded from localStorage before React mounts (web/main.tsx) and saved back
+// immediately whenever the user edits Settings (web/SettingsPopup.tsx).
 
 import { create } from 'zustand'
 import type { Preferences } from '../lib/preferences'

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef } from 'react'
-import { StartActions, type StartHandlers } from '@renderer/components/WelcomeDialog'
+import { StartActions, type StartHandlers } from '@renderer/components/StartActions'
 import { useOverlay } from '@renderer/lib/overlayStack'
 import {
   CHORA_COPYRIGHT, CHORA_LICENSE, CHORA_NAME, CHORA_PRONUNCIATION, CHORA_TAGLINE
@@ -7,12 +7,10 @@ import {
 import { START_LABELS, START_LEAD, START_LINKS } from './startPageContent'
 import styles from './StartPage.module.css'
 
-// Browser start page: a short full page over the workspace with the wordmark,
+// Start page: a short full page over the workspace with the wordmark,
 // a subtitle and privacy line, the ways to start, and the credit and links
-// (startPageContent.ts).
-// It shows on load and from Info › Start Page; Escape or Close returns to the
-// workspace, and focus moves to the strip. The desktop keeps its Welcome disc;
-// the landing page (App/site/) does the introducing.
+// (startPageContent.ts). Shown on load and from Info › Start Page; Escape or
+// Close returns to the workspace and moves focus to the strip.
 
 export function StartPage({ onClose, ...start }: StartHandlers & { onClose: () => void }): React.JSX.Element {
   const pageRef = useRef<HTMLDivElement>(null)

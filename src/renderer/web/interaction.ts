@@ -1,13 +1,12 @@
 import { history } from '../src/store/history'
 
-// Browser interaction state shared by the Score Window and the map tiles.
+// Interaction state shared by the Score panes and the map tiles.
 //
 // One surface is active at a time: 'score' or a map ID. It follows pointer and
 // focus entry. Changing surface ends the outgoing tile's history transaction,
 // so a gesture cut short (pointer released outside, focus moved by Tab) cannot
-// absorb later edits elsewhere. Editing-modal locks are kept per owner, as
-// main/menu.ts does for desktop map windows, so one tile closing its modal
-// cannot release another tile's lock.
+// absorb later edits elsewhere. Editing-modal locks are kept per owner so one
+// tile closing its modal cannot release another tile's lock.
 
 export type Surface = 'score' | string
 
@@ -49,7 +48,7 @@ export function releaseSurface(mapId: string): void {
   if (active === mapId) active = 'score'
 }
 
-/** Mirrors the desktop menu: history keys are refused while any map modal is open. */
+/** History keys are refused while any map editing modal is open. */
 export function historyLocked(): boolean {
   return modalOwners.size > 0
 }

@@ -226,8 +226,7 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
   // Redraw when the wrapper div is resized (window resize or layout change).
   // One observer while the canvas is mounted, calling the latest redraw:
   // recreating it per data change would make its initial size report repaint
-  // each change a second time (Issue #5). The wrapper appears once the map's
-  // config arrives (a desktop map window starts without it).
+  // each change a second time (Issue #5).
   const hasCanvas = !!config
   useEffect(() => {
     const wrapper = wrapperRef.current

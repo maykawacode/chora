@@ -101,9 +101,8 @@
   margin: 0 0 var(--space-three);
 }
 
-/* The disc's start buttons (WelcomeDialog.module.css), set in a row, with
-   the discs' colours and hover; only the hover ring's gap takes this page's
-   background. */
+/* The start buttons (StartActions.module.css), set in a row, taking this
+   page's background for the hover ring's gap. */
 .start {
   --circle-ring-gap: var(--color-surface-base);
   display: flex;

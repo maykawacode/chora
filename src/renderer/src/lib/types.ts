@@ -1,6 +1,6 @@
 // ── Core data types ───────────────────────────────────────────────────────────
 //
-// These are the plain data structures shared across all windows via JSON.
+// These are the plain data structures persisted in .chora JSON files.
 // All IDs are UUIDs (generated at creation, never changed).
 // Scores live separately from elements/dimensions so adding/removing either
 // doesn't corrupt the other — it just leaves orphaned keys that are ignored.
@@ -81,9 +81,9 @@ export type ScoreMap = Record<string, Record<string, number | undefined>>
 
 // ── Map configuration types ───────────────────────────────────────────────────
 //
-// Each open map window corresponds to exactly one MapConfig stored in the
-// session. Window geometry (x/y/width/height) is stored here so it can be
-// restored on next open when rememberWindowPositions is enabled.
+// Each open map tile corresponds to one MapConfig stored in the session.
+// Optional window geometry fields (x/y/width/height) are preserved for
+// compatibility with .chora files saved by the archived desktop app.
 
 export type MapType = 'cartesian' | 'semantic'
 
@@ -105,7 +105,7 @@ export type ColorMode = 'none' | 'element' | 'collection'
 // files written before this change are migrated.
 export type MarkMode = 'none' | 'circle' | 'element'
 
-// Settings every map has, all driven from the map window's sidebar.
+// Settings every map has, all driven from the map's control sidebar.
 //
 // shownCollectionIds is the collections this map is focused on, and an empty
 // list means it is focused on nothing in particular — every element, no
@@ -189,9 +189,8 @@ export const TAB_NAMES: Record<Tab, string> = {
 
 // ── Application state ─────────────────────────────────────────────────────────
 //
-// The full session state. Serialized to JSON for file save and for
-// broadcasting between windows via IPC. filePath and isDirty are
-// runtime-only and are not persisted to disk.
+// The full study state, serialized to JSON for file save and undo snapshots.
+// filePath and isDirty are runtime-only and are not persisted to .chora files.
 
 export interface AppState {
   filePath: string | null           // null = not yet saved

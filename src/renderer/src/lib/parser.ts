@@ -1,6 +1,6 @@
 // ── Session serialization ─────────────────────────────────────────────────────
 //
-// Converts AppState to/from JSON for file save/open and IPC broadcasts.
+// Converts AppState to/from JSON for .chora file save/open and undo snapshots.
 // FORMAT_VERSION must be bumped any time the saved schema changes in a
 // backward-incompatible way. The deserializer always merges missing fields
 // with safe defaults so that older files don't crash on load.

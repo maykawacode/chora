@@ -1,0 +1,62 @@
+.action {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-three);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: var(--start-label-size, var(--font-size-body));
+  font-family: inherit;
+  font-weight: var(--font-weight-regular);
+  cursor: pointer;
+}
+
+/* Each start button is confirmation cyan with a white symbol. On hover the
+   symbol and a ring clear of the circle turn selection yellow, matching
+   .confirmationAction (global.css). */
+.actionCircle {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: var(--color-confirmation);
+  color: var(--color-text-inverse);
+}
+
+.action:hover .actionCircle {
+  color: var(--color-selection-strong);
+  box-shadow:
+    0 0 0 3px var(--circle-ring-gap, var(--color-surface-canvas)),
+    0 0 0 7px var(--color-selection-strong);
+}
+
+.actionLabel {
+  color: var(--start-label-color, var(--color-text-secondary));
+  white-space: nowrap;
+}
+
+.action:hover .actionLabel {
+  color: var(--start-label-hover-color, var(--color-text-primary));
+}
+
+.actionIcon {
+  display: block;
+  width: 36px;
+  height: 24px;
+  overflow: visible;
+}
+
+.actionIcon path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.actionIcon circle {
+  fill: currentColor;
+}

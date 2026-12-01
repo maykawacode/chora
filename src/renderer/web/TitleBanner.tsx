@@ -6,12 +6,9 @@ import { displayName, editableName, renameDocument } from './documentName'
 import { NamePrompt } from './NamePrompt'
 import styles from './TitleBanner.module.css'
 
-// Banner across the top of the browser page: the study's file name and its
-// Unsaved badge, important messages (downloads) centred, and the product name
-// and version (the desktop shows these in the Score Window's title and status
-// bars, which the browser leaves out; its status bar also carries study
-// hints, which the browser omits). Double-click the file name to rename it in
-// place (documentName.ts).
+// Banner across the top of the page: the study's file name and its Unsaved
+// badge, transient status notices (downloads) centred, and the product name
+// and version. Double-click the file name to rename it in place.
 
 export function TitleBanner(): React.JSX.Element {
   const filePath = useAppStore(s => s.filePath)

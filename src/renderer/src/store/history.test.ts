@@ -204,15 +204,15 @@ describe('HistoryController', () => {
   })
 
   it('defensively commits a leaked owner and ignores its late end message', () => {
-    controller.begin(11)
+    controller.begin('map:1')
     state().addElement('First map edit')
 
-    controller.begin(22)
+    controller.begin('map:2')
     state().addElement('Second map edit')
-    controller.end(11)
+    controller.end('map:1')
 
-    expect(controller.activeOwner).toBe(22)
-    controller.end(22)
+    expect(controller.activeOwner).toBe('map:2')
+    controller.end('map:2')
     expect(controller.pastCount).toBe(2)
   })
 

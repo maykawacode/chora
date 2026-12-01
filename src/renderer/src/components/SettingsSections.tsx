@@ -5,7 +5,7 @@
 
 import { DEFAULT_PREFERENCES, type Preferences } from '../lib/preferences'
 import { ELEMENT_SHAPES } from '../lib/types'
-import styles from './PreferencesDialog.module.css'
+import styles from './SettingsSections.module.css'
 
 // ── Settings table ────────────────────────────────────────────────────────────
 //

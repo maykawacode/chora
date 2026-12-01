@@ -25,52 +25,6 @@
   overflow-y: auto;
 }
 
-/* Clickable header variant — used by ElementsTab to toggle sort order. */
-.listHeaderBtn {
-  all: unset;
-}
-
-/* Plain and interactive list headings share one box so their text and the
-   list content beneath them align identically across all three data tabs. */
-.listHeader,
-.listHeaderBtn {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 1px 2px;
-  font-weight: var(--font-weight-semibold);
-  font-size: var(--font-size-label);
-  color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  overflow-wrap: anywhere;
-}
-
-.listHeaderBtn {
-  justify-content: space-between;
-  cursor: pointer;
-  border-radius: var(--radius-small);
-}
-
-.listHeaderBtn:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text-primary);
-}
-
-/* Sort indicator chip shown at the right of the header button */
-.sortBadge {
-  font-size: var(--font-size-meta);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--color-text-secondary);
-  background: var(--color-surface-chrome-strong);
-  border-radius: var(--radius-small);
-  padding: 1px var(--space-one);
-  line-height: var(--line-height-interface);
-}
-
 .list {
   list-style: none;
   margin: 0;
@@ -167,30 +121,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   line-height: var(--line-height-interface);
-}
-
-.dimensionMeasure {
-  position: absolute;
-  visibility: hidden;
-  width: auto;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.dimensionNameWrapped {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: unset;
-}
-
-.dimensionPole {
-  display: block;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-
-.dimensionPoleB {
-  text-align: right;
 }
 
 .addRow {

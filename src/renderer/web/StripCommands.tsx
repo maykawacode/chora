@@ -12,12 +12,11 @@ import { SettingsPopup } from './SettingsPopup'
 import dock from './ScoreDock.module.css'
 import styles from './StripCommands.module.css'
 
-// The browser's commands, as icons in the tab strip: File, Maps and Info open
-// a menu beside the strip; the gear, at the strip's foot, opens Settings as a
-// centred popup (SettingsPopup.tsx). Menu items dispatch through
-// the desktop application menu's MenuAction path. Undo and Redo have no menu;
-// they stay on their shortcuts (shortcuts.ts). Shortcuts shown are only those
-// the browser leaves to the page.
+// Workspace commands as icons in the tab strip: File, Maps and Info open a
+// menu beside the strip; the gear at the strip's foot opens SettingsPopup.
+// Menu items dispatch through menuActions.ts. Undo and Redo stay on keyboard
+// shortcuts (shortcuts.ts). Shortcuts shown are only those browsers leave to
+// the page.
 
 const FEEDBACK_URL = 'https://github.com/maykawacode/chora/discussions'
 const QUICK_START_URL = 'https://maykawacode.github.io/chora/quick-start.html'

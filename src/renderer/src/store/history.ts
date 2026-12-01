@@ -1,9 +1,8 @@
-// ── Application undo / redo ───────────────────────────────────────────────────────────────────
+// ── Application undo / redo ───────────────────────────────────────────────────
 //
-// The Score Window is the only authoritative renderer. It starts this
-// controller and records changes to the persistent slices of appStore. Map
-// renderers import the same store but never start history, so their replica
-// loads and fine-grained drawing updates do not create competing stacks.
+// Records changes to the persistent slices of appStore as a bounded, linear
+// snapshot history. Continuous edits (field typing, drags, held keys) bracket
+// themselves with begin(owner)/end(owner) so each gesture is one undo step.
 
 import { serializeSession } from '../lib/parser'
 import type { AppState, MapConfig } from '../lib/types'
@@ -28,7 +27,7 @@ export interface HistoryAvailability {
   canRedo: boolean
 }
 
-type HistoryOwner = string | number
+type HistoryOwner = string
 
 interface ActiveTransaction {
   owner: HistoryOwner
