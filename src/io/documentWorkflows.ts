@@ -1,7 +1,7 @@
 import { useAppStore } from '@/store/appStore'
 import { history } from '@/store/history'
 import { exportSpreadsheet } from './exporter'
-import { parseSpreadsheet, type ImportResult } from './importer'
+import type { ImportResult } from './importer'
 import { deserializeBundledExample, deserializeSession, serializeSession } from './parser'
 import { downloadText } from './download'
 import { pickFile, readHeldFile } from './files'
@@ -120,9 +120,14 @@ export async function chooseSpreadsheetImport(): Promise<ImportPreviewData | nul
   const filePath = await pickFile('.tsv,.csv,.txt')
   if (!filePath) return null
   try {
+    // Spreadsheet import loads on first use, keeping it out of startup.
+    const [{ parseSpreadsheet }, text] = await Promise.all([
+      import('./importer'),
+      readHeldFile(filePath)
+    ])
     return {
       fileName: filePath.split('/').pop() ?? filePath,
-      result: parseSpreadsheet(await readHeldFile(filePath))
+      result: parseSpreadsheet(text)
     }
   } catch (error) {
     showError('Could not parse file', error)
