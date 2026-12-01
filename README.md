@@ -1,29 +1,42 @@
 # Chora: spatial reasoning for qualitative data
 
-Chora is a desktop app for exploring small, multidimensional datasets through
-direct manipulation. Score elements against bipolar dimensions, group them
-into Collections, and explore the results through live-linked cartesian and
-parallel-coordinate maps.
+Chora is a browser-based tool for exploring small, multidimensional datasets
+through direct manipulation. Score elements against bipolar dimensions, group
+them into Collections, and explore the results through live-linked cartesian
+and parallel-coordinate maps.
 
 The method is informed by repertory-grid practice, but Chora is designed as a
 looser workspace for qualitative reasoning: the dimensions, scores, labels,
-and groupings can all evolve while you work.
+and groupings can all evolve while you work. Chora runs entirely in your
+browser and sends nothing to a server.
 
 ## Get started
 
-- [Download the current prerelease](https://github.com/maykawacode/chora/releases)
-- Read the [Chora introduction and quick start](GETTING_STARTED.md)
+- [Open Chora in your browser](https://maykawacode.github.io/chora/)
+- Read the [Quick Start Guide](https://maykawacode.github.io/chora/quick-start.html)
+  or the longer [Chora introduction and reference](GETTING_STARTED.md)
 
 ## Project status
 
-Chora is pre-release software under active development. The application is
-substantially functional. The current packaged release supports Macs with Apple
-silicon running macOS 12 or later. Releases use a free ad-hoc signature and
-include macOS Gatekeeper instructions and a SHA-256 checksum.
+Chora is pre-release software under active development. Active development on
+`main` targets the browser version published at
+[maykawacode.github.io/chora](https://maykawacode.github.io/chora/).
+
+### Standalone macOS app (archived)
+
+An earlier standalone macOS Electron app (Apple silicon, macOS 12 or later)
+remains available as-is:
+
+- **Download:** [`v0.1.0-beta.8` release](https://github.com/maykawacode/chora/releases/tag/v0.1.0-beta.8)
+  (ad-hoc-signed `.dmg` with SHA-256 checksum)
+- **Frozen source:** [`desktop-v0.1` branch](https://github.com/maykawacode/chora/tree/desktop-v0.1)
+  (tagged `desktop-v0.1-final`)
+
+Both versions read and write compatible `.chora` study files.
 
 ## Run from source
 
-You will need Git, Node.js, and npm.
+You will need Git, Node.js (24+), and npm.
 
 ```sh
 git clone https://github.com/maykawacode/chora.git
@@ -32,24 +45,16 @@ npm ci
 npm run dev
 ```
 
-## Check a change
+## Check and build a change
 
 ```sh
-npm test
-npm run typecheck
-npm run build
+npm run check
+npm run web:build
+npm run web:check
+npm run site:check
 ```
 
-## Build the ad-hoc-signed macOS package
-
-```sh
-npm run dist
-```
-
-The package is written to `dist/` with its architecture in the filename, such
-as `Chora-0.1.0-beta.2-arm64.dmg`. Chora uses a complete ad-hoc code signature
-so the Electron bundle is internally consistent, but it does not use Apple
-Developer ID signing or notarization.
+`npm run web:preview` serves the production build from `dist-web/` locally.
 
 ## Feedback
 

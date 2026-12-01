@@ -86,61 +86,47 @@ theme, type, status, or any other grouping useful to your analysis.
 Return to any step as your understanding changes. You can rename a Dimension,
 revise a score, or change a Collection at any time.
 
-Before you start, it helps to say what the study is for, in Notes. In the
-browser version, each icon in the strip on the left opens its view;
-⌘-click or right-click opens it beside the others.
+Before you start, it helps to say what the study is for, in Notes. Each icon in
+the strip on the left opens its view; ⌘-click (Ctrl-click on Windows/Linux) or
+right-click opens a view beside the others.
 
-## Download and install the prerelease
+## Open Chora
 
-Chora is currently prerelease software. The downloadable build supports
-Macs with Apple silicon running macOS 12 or later.
+Chora runs directly in your browser at
+[maykawacode.github.io/chora](https://maykawacode.github.io/chora/) — nothing to
+install.
 
-1. Open [Chora Releases](https://github.com/maykawacode/chora/releases) and
-   select the newest published prerelease.
-2. Under **Assets**, download the file ending in `-arm64.dmg` and
-   `SHA256SUMS.txt`. GitHub also lists Source code ZIP and TAR files for people
-   who want to build Chora.
-3. Put both files in the same folder and, if you want to verify the download,
-   run this command from that folder:
-
-   ```sh
-   shasum -a 256 -c SHA256SUMS.txt
-   ```
-
-   The result should end in `OK`.
-4. Open the DMG and copy Chora to Applications.
-5. Try to open Chora once. The free prerelease uses an ad-hoc signature and has
-   no Apple Developer ID signature or Apple notarization, so macOS will block
-   the first launch.
-6. Open **System Settings → Privacy & Security**, find the message about Chora,
-   and choose **Open Anyway**. Authenticate if asked, then confirm **Open**.
+*(An earlier standalone macOS app for Apple silicon remains available as-is on
+the [`v0.1.0-beta.8` release](https://github.com/maykawacode/chora/releases/tag/v0.1.0-beta.8)
+and frozen [`desktop-v0.1` branch](https://github.com/maykawacode/chora/tree/desktop-v0.1).
+Both read and write the same `.chora` study files.)*
 
 ## Jump in
 
 ### 1. Open the example
 
-On the Welcome screen (the start page in the browser version), choose
-**Example**. Chora opens "Vegetables — Example
-Comparison", a dataset containing 20 Elements, six Dimensions, six
+On the start page, choose **Explore example study**. Chora opens "Vegetables —
+Example Comparison", a dataset containing 20 Elements, six Dimensions, six
 Collections, two prepared Cartesian maps and one Semantic map.
 
 The example opens as an unsaved working copy. You can freely change it without
 overwriting the bundled original.
 
-If the Welcome screen is not visible, choose **Help → Open Example Data**.
+If the start page is closed, choose **Info → Open Example Data** from the left
+strip.
 
-### 2. Look through the main tabs
+### 2. Look through the main views
 
+- **Notes** holds the study's intent and running notes.
 - **Elements** lists the vegetables and their visual properties.
 - **Dimensions** shows paired qualities such as mild and pungent.
 - **Collections** shows the named groups and how many Elements each contains.
 - **Assess** is where you score the selected Element and change its Collection
   membership.
-- **…** contains optional conversions and transformations. Leave this tab for a
-  later session.
+- **Conversions** contains optional conversions and transformations. Leave this
+  view for a later session.
 
-Click an item in the list on the left to inspect or edit its details on the
-right. 
+Click an item in a list to inspect or edit its details below it.
 
 ### 3. Read the two map types
 
@@ -154,13 +140,14 @@ The example includes both kinds of map:
   reveal contrasts.
 
 Drag an Element on either map to revise the score represented by its position.
-The change also appears in Assess and in the other open maps. Use Undo whenever
-you want to step back.
+The change also appears in Assess and in the other open maps. Use Undo
+(`⌘Z` / `Ctrl+Z`) whenever you want to step back.
 
 ### 4. Save your own copy
 
-Choose **File → Save As…** and give the session a name. Chora saves the edited
-example as your own `.chora` file. Close Chora and reopen that file.
+Choose **File → Save** (or **Save As…** / **Save (Download)** depending on your
+browser) and give the study a name. Chora saves the edited example as your own
+`.chora` file on your computer. Reopen it any time with **File → Open…**.
 
 ## Build a workspace of your own
 
@@ -205,7 +192,7 @@ Dimensions.
 
 ## Working directly with maps
 
-- **Click an Element** to select it across every window.
+- **Click an Element** to select it across every open map and view.
 - **Drag an Element** to change the score represented by that map position.
 - **Shift-click Elements** to build or reduce a multi-selection.
 - **Shift-drag empty map space** to lasso several Elements.
@@ -219,37 +206,36 @@ Open the map's right-side controls to change marks, labels, weight-based sizing,
 Element or Collection coloring, and which Collections the map emphasizes. The
 same panel can export the current map as SVG for use in other apps.
 
-## Selection and editing in the main window
+## Selection and editing in lists
 
 - Click an Element to select it.
 - Shift-click selects a continuous range.
-- Command-click adds or removes individual Elements from the selection.
-- Command-D duplicates the selected Element.
+- Command-click (or Ctrl-click) adds or removes individual Elements from the selection.
+- Command-D (or Ctrl-D) duplicates the selected Element.
 - Delete removes the selected Element, Dimension, or Collection.
 
 ## Files, imports, and exports
 
-- **Save** and **Save As…** write a `.chora` session containing the data,
+- **Save** and **Save As…** (or **Save (Download)** where the browser does not
+  support in-place file handles) write a `.chora` session containing the data,
   scores, collections, and map configuration.
 - **Import Spreadsheet…** accepts TSV, CSV, and text files and previews the
   result before applying it.
-- **Export Spreadsheet…** writes a tab-separated representation that can be
+- **Export Spreadsheet** downloads a tab-separated representation that can be
   edited or re-imported.
 - A map's sidebar exports that map as SVG.
 
-Back up any session you need to keep while Chora remains in prerelease. Use
-**Help → Check for Updates…** to visit the Releases page; updates are installed
-manually.
+Back up any session you need to keep while Chora remains in prerelease.
 
 ## Data and privacy
 
-**The browser version.** Chora is delivered as a set of files from GitHub
-Pages. Loading the page is an ordinary web request, so GitHub sees your IP
-address, as any website host does. After that, Chora makes no requests at all:
-nothing about your studies or how you use Chora is sent anywhere. Studies are
-saved as files on your computer, wherever you choose. Your browser remembers
-your settings and panel layout on this device, but not your studies. Links such
-as Questions and feedback open GitHub's own site.
+Chora is delivered as a set of static files from GitHub Pages. Loading the page
+is an ordinary web request, so GitHub sees your IP address, as any website host
+does. After that, Chora makes no network requests at all: nothing about your
+studies or how you use Chora is sent anywhere. Studies are saved as files on
+your computer, wherever you choose. Your browser remembers your settings and
+panel layout on this device, but not your studies. Links such as Questions and
+feedback open GitHub's own site.
 
 A Chora session or imported dataset may contain names, notes, judgments, or
 other sensitive research material. Do not attach a real session, dataset, or
@@ -257,25 +243,9 @@ screenshot to a public GitHub post unless you have permission to publish all of
 its contents. Reproduce a problem with a small invented dataset whenever
 possible.
 
-### Checking for updates
-
-When Chora starts, it fetches one small file from the project's GitHub
-repository to see whether there is a message for the version you are running —
-usually that a newer build is available. If there is, a short notice appears
-with a link; if not, nothing happens.
-
-Nothing about you, your session, or how you use Chora is sent. The request is
-an ordinary download of a public file, and the only thing GitHub learns is that
-someone at your IP address opened the app. Chora never downloads or installs an
-update on its own; the link opens the releases page in your browser and the
-rest is up to you.
-
-To switch this off, uncheck **Check for updates on launch** in
-**Chora → Settings**. With it off, no request is made at all.
-
 ## Help, questions, and feedback
 
-- Choose **Help → Quick Start…** for the first-time guide,
+- Choose **Info → Quick Start…** for the first-time guide,
   [Chora 1, 2, 3](https://maykawacode.github.io/chora/quick-start.html).
 - Ask how-to questions, describe a workflow, or share an early idea in
   [GitHub Discussions](https://github.com/maykawacode/chora/discussions).

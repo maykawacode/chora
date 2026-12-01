@@ -30,11 +30,12 @@ npm run dev
 
 1. Keep the change focused and explain the user problem it addresses.
 2. Add or update tests for changed behavior where practical.
-3. Run `npm test`, `npm run typecheck`, and `npm run build`.
+3. Run `npm run check`, `npm run web:build`, `npm run web:check`, and `npm run site:check`.
 4. Note any behavior that still requires manual verification.
 5. Avoid unrelated formatting or dependency changes.
 
-Chora uses React, TypeScript, Electron, Canvas, and Zustand. The main window
-owns application state; map windows are linked views rather than independent
-documents. Changes that affect persistence, history, or multi-window behavior
-should describe those boundaries explicitly.
+Chora uses React, TypeScript, Vite, Canvas, and Zustand in a single browser
+tab. All Score views and map tiles read from one shared store, and the app
+ships with a strict Content-Security-Policy (`connect-src 'none'`). Changes
+that affect persistence, history, or file I/O should preserve offline behavior
+and `.chora` file compatibility.

@@ -12,8 +12,8 @@ conversation before they become a specific change.
 ## Bugs and scoped improvements
 
 Use [GitHub Issues](https://github.com/maykawacode/chora/issues) and select the
-closest template. Include the Chora version or commit, macOS version, exact
-steps, and the expected and observed results.
+closest template. Include the Chora version or commit, browser and operating
+system, exact steps, and the expected and observed results.
 
 ## Research data and privacy
 

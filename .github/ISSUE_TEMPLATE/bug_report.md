@@ -27,8 +27,8 @@ What happened instead?
 ## Environment
 
 - Chora version or commit:
-- macOS version:
-- Installation: source / downloaded release
+- Browser and version:
+- Operating system:
 
 ## Additional context
 

@@ -1,18 +1,10 @@
-# Chora Resource Contract
+# Bundled Resources
 
-This tree separates files used by the package builder from content read by the
-running application.
+Only redistributable, public content belongs in `resources/`.
 
-| Source directory | Packaged location | Access contract |
-|---|---|---|
-| `resources/examples/` | `process.resourcesPath/examples/` | `window.api.readBundledExample(fileName)`; `.chora` and legacy `.mtda` only |
-| `resources/build/` | Not runtime content | electron-builder assets such as the future `icon.icns` |
+- `resources/examples/sample-dataset.chora` — the bundled first-run example
+  ("Vegetables — Example Comparison"), imported lazily as raw text by
+  `src/renderer/src/lib/documentWorkflows.ts` when the user opens the example
+  study.
 
-During development, the main process resolves `resources/examples/` under
-`app.getAppPath()/resources/`. In a packaged application, electron-builder
-copies it beside the application archive under `process.resourcesPath`.
-Renderer code must never construct either path.
-
-Only redistributable, public content belongs here.
-`resources/examples/sample-dataset.chora` is the first-run example. The
-first-time guide lives on the site, at `site/quick-start.html`.
+The first-time guide and static site assets live separately under `site/`.
