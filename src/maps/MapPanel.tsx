@@ -287,10 +287,14 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
   }
 
   function handleMouseMove(e: React.MouseEvent<HTMLDivElement>): void {
-    const at = pointerOn(e)
-    if (!at) return
-    const { map, x, y } = at
+    const wrapper = wrapperRef.current
+    if (!wrapper || !config) return
+    const rect = wrapper.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    const y = e.clientY - rect.top
 
+    // Active drag and lasso gestures already have what they need — skip
+    // constructing a fresh map adapter on every pointer-move frame.
     const held = heldRef.current
     if (held) {
       // A dot must move 4px before the press counts as a drag.
@@ -317,6 +321,7 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
       return
     }
 
+    const map = mapAdapter(config, scene, rect.width, rect.height)
     if (map.dotAt(x, y))       setCursor(e.shiftKey ? 'copy' : 'grab')
     else if (map.axisAt(x, y)) setCursor('pointer')
     else                       setCursor(e.shiftKey ? 'crosshair' : 'default')

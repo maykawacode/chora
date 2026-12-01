@@ -42,15 +42,20 @@ export type MeasureText = (text: string, font: string) => number
 
 let scratch: CanvasRenderingContext2D | null = null
 const measured = new Map<string, number>()
+const fittedCache = new Map<string, string>()
+
+function measureRaw(text: string, font: string): number {
+  scratch ??= document.createElement('canvas').getContext('2d')!
+  scratch.font = font
+  return scratch.measureText(text).width
+}
 
 /** Text width in a font, measured once per pair (labels are re-measured every frame otherwise). */
 const measureText: MeasureText = (text, font) => {
   const key = `${font}\n${text}`
   let width = measured.get(key)
   if (width === undefined) {
-    scratch ??= document.createElement('canvas').getContext('2d')!
-    scratch.font = font
-    width = scratch.measureText(text).width
+    width = measureRaw(text, font)
     if (measured.size > 5000) measured.clear()
     measured.set(key, width)
   }
@@ -59,10 +64,38 @@ const measureText: MeasureText = (text, font) => {
 
 /** `text`, shortened with an ellipsis if needed to fit within `maxWidth`. */
 export function fitText(text: string, maxWidth: number, font: string, measure: MeasureText = measureText): string {
-  if (measure(text, font) <= maxWidth) return text
-  let fitted = text
-  while (fitted.length > 1 && measure(fitted + '…', font) > maxWidth) fitted = fitted.slice(0, -1)
-  return fitted + '…'
+  const useCache = measure === measureText
+  const cacheKey = useCache ? `${font}\n${Math.floor(maxWidth)}\n${text}` : ''
+  if (useCache) {
+    const cached = fittedCache.get(cacheKey)
+    if (cached !== undefined) return cached
+  }
+
+  let result: string
+  if (measure(text, font) <= maxWidth) {
+    result = text
+  } else if (text.length <= 1) {
+    result = text + '…'
+  } else {
+    // Binary search for the longest prefix + '…' that fits, keeping at least one
+    // character. Intermediate probes bypass `measured` so hundreds of truncated
+    // labels never thrash the width cache mid-frame.
+    const probe = useCache ? measureRaw : measure
+    let lo = 1
+    let hi = text.length - 1
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1
+      if (probe(text.slice(0, mid) + '…', font) <= maxWidth) lo = mid
+      else hi = mid - 1
+    }
+    result = text.slice(0, lo) + '…'
+  }
+
+  if (useCache) {
+    if (fittedCache.size > 5000) fittedCache.clear()
+    fittedCache.set(cacheKey, result)
+  }
+  return result
 }
 
 /** Axis heights: evenly spread between the margins; a single axis is centered. */

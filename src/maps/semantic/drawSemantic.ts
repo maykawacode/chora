@@ -191,6 +191,8 @@ export function drawSemantic(
     ? shownCollections(config, collections)
     : []
 
+  const selectedSet = new Set(selectedElementIds)
+
   beginLayer(ctx, 'elements')
   for (const el of drawOrder) {
     const shapeIndex = markShapeIndex(config.marks, el)
@@ -218,8 +220,8 @@ export function drawSemantic(
     // Score marks at each scored position. The polyline above is drawn either
     // way — marks off leaves the line, which is the map's real content.
     if (shapeIndex !== null) {
-      const isSelected = selectedElementIds.includes(el.id)
-        || (el.id === selectedElementId && selectedElementIds.length === 0)
+      const isSelected = selectedSet.has(el.id)
+        || (el.id === selectedElementId && selectedSet.size === 0)
 
       for (const pt of points) {
         drawMark(ctx, shapeIndex, pt.x, pt.y, dotR)

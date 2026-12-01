@@ -66,4 +66,16 @@ describe('in-place file access', () => {
     await expect(chooseSaveTarget('x.chora')).rejects.toThrow(/blocked/)
     await expect(writeToHandle('browser:/download/x.chora', '{}')).rejects.toThrow(/Save As/)
   })
+
+  it('evicts the oldest handles so long sessions stay bounded', async () => {
+    const paths: string[] = []
+    for (let i = 0; i < 6; i++) {
+      const { handle } = fakeHandle(`study-${i}.chora`)
+      g.showSaveFilePicker = vi.fn().mockResolvedValue(handle)
+      paths.push((await chooseSaveTarget(`study-${i}.chora`))!)
+    }
+    expect(hasHandle(paths[0])).toBe(false)
+    expect(hasHandle(paths[1])).toBe(false)
+    for (const recent of paths.slice(2)) expect(hasHandle(recent)).toBe(true)
+  })
 })

@@ -102,6 +102,7 @@ export function NotesTab(): React.JSX.Element {
     editor.addEventListener('click', handleClick)
 
     return () => {
+      history.end(SCORE_HISTORY_OWNER)
       editor.removeEventListener('trix-change', handleChange)
       editor.removeEventListener('focus', handleFocus)
       editor.removeEventListener('blur', handleBlur)

@@ -7,7 +7,7 @@
 // The internal navigation key remains `scores` to avoid unrelated runtime/type
 // churn. Collection remains the data-model and user-facing term.
 
-import { useEffect, type KeyboardEvent } from 'react'
+import { memo, useCallback, useEffect, useRef, type KeyboardEvent } from 'react'
 import { useAppStore } from '@/store/appStore'
 import { useHistoryGesture } from '@/store/historyBindings'
 import { scoreStatus } from '@/lib/types'
@@ -19,6 +19,43 @@ import { memberCount } from '@/maps/collections'
 import { EmptyScoreSlider, ScoreSlider } from './ScoreSlider'
 
 type Membership = 'all' | 'none' | 'mixed'
+
+interface AssessElementRowProps {
+  id: string
+  index: number
+  name: string
+  inGroup: boolean
+  isSelected: boolean
+  status: '–' | '◇' | '●'
+  statusLabel: string
+  onRowClick: (event: React.MouseEvent, id: string) => void
+}
+
+// Memoized so dragging a dot on a side-by-side map only reconciles rows whose
+// status or selection actually changed rather than all 500 <li> items per tick.
+const AssessElementRow = memo(function AssessElementRow({
+  id, index, name, inGroup, isSelected, status, statusLabel, onRowClick
+}: AssessElementRowProps): React.JSX.Element {
+  return (
+    <li
+      id={`assess-element-${index}`}
+      className={[
+        styles.listItem,
+        inGroup ? styles.multiSelected : '',
+        isSelected ? styles.selected : ''
+      ].filter(Boolean).join(' ')}
+      role="option"
+      aria-selected={inGroup || isSelected}
+      aria-current={isSelected ? 'true' : undefined}
+      onClick={event => onRowClick(event, id)}
+    >
+      <span className={styles.indicator} title={statusLabel} aria-label={statusLabel}>
+        {status}
+      </span>
+      <span className={styles.rowName} title={name}>{name || 'Untitled element'}</span>
+    </li>
+  )
+})
 
 export function AssessTab(): React.JSX.Element {
   const elements        = useAppStore(s => s.elements)
@@ -207,6 +244,13 @@ export function AssessTab(): React.JSX.Element {
     selectElement(id)
   }
 
+  const rowClickRef = useRef(handleElementRowClick)
+  rowClickRef.current = handleElementRowClick
+  const onElementRowClick = useCallback((event: React.MouseEvent, id: string) => {
+    rowClickRef.current(event, id)
+  }, [])
+  const groupSet = new Set(groupIds)
+
   // ── Render ────────────────────────────────────────────────────────────────────
 
   return (
@@ -261,7 +305,7 @@ export function AssessTab(): React.JSX.Element {
                 : undefined}
             >
               {elements.map((element, index) => {
-                const inGroup = groupIds.includes(element.id)
+                const inGroup = groupSet.has(element.id)
                 const status = scoreStatus(element, dimensions, scoreMap, selectedDimId)
                 const statusLabel = status === '●'
                   ? 'All dimensions scored'
@@ -273,24 +317,17 @@ export function AssessTab(): React.JSX.Element {
                         ? 'Selected dimension not scored'
                         : 'Not fully scored'
                 return (
-                  <li
-                    id={`assess-element-${index}`}
+                  <AssessElementRow
                     key={element.id}
-                    className={[
-                      styles.listItem,
-                      inGroup ? styles.multiSelected : '',
-                      element.id === selectedElId ? styles.selected : ''
-                    ].filter(Boolean).join(' ')}
-                    role="option"
-                    aria-selected={inGroup || element.id === selectedElId}
-                    aria-current={element.id === selectedElId ? 'true' : undefined}
-                    onClick={event => handleElementRowClick(event, element.id)}
-                  >
-                    <span className={styles.indicator} title={statusLabel} aria-label={statusLabel}>
-                      {status}
-                    </span>
-                    <span className={styles.rowName} title={element.name}>{element.name || 'Untitled element'}</span>
-                  </li>
+                    id={element.id}
+                    index={index}
+                    name={element.name}
+                    inGroup={inGroup}
+                    isSelected={element.id === selectedElId}
+                    status={status}
+                    statusLabel={statusLabel}
+                    onRowClick={onElementRowClick}
+                  />
                 )
               })}
             </ul>

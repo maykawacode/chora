@@ -202,20 +202,23 @@ export const useAppStore = create<AppStore>((set) => ({
 
   // Drives every listed element to the same membership state, rather than
   // flipping each independently — a mixed selection resolves to one answer.
-  setElementsCollection: (elementIds, collectionId, member) => set((s) => ({
-    elements: s.elements.map(el => {
-      if (!elementIds.includes(el.id)) return el
-      const has = el.collectionIds.includes(collectionId)
-      if (has === member) return el
-      return {
-        ...el,
-        collectionIds: member
-          ? [...el.collectionIds, collectionId]
-          : el.collectionIds.filter(id => id !== collectionId)
-      }
-    }),
-    isDirty: true
-  })),
+  setElementsCollection: (elementIds, collectionId, member) => set((s) => {
+    const targetSet = new Set(elementIds)
+    return {
+      elements: s.elements.map(el => {
+        if (!targetSet.has(el.id)) return el
+        const has = el.collectionIds.includes(collectionId)
+        if (has === member) return el
+        return {
+          ...el,
+          collectionIds: member
+            ? [...el.collectionIds, collectionId]
+            : el.collectionIds.filter(id => id !== collectionId)
+        }
+      }),
+      isDirty: true
+    }
+  }),
 
   // ── Dimensions ──────────────────────────────────────────────────────────────
 

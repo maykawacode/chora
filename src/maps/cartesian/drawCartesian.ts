@@ -302,6 +302,7 @@ export function drawCartesian(
   const sorted = config.sizeByWeight
     ? [...visibleElements].sort((a, b) => b.weight - a.weight)
     : visibleElements
+  const selectedSet = new Set(selectedElementIds)
 
   beginLayer(ctx, 'elements')
   for (const el of sorted) {
@@ -331,10 +332,10 @@ export function drawCartesian(
         ctx.stroke()
       }
 
-      if (el.id === selectedElementId && selectedElementIds.length === 0) {
+      if (el.id === selectedElementId && selectedSet.size === 0) {
         drawSelectionRing(ctx, shapeIndex, cx, cy, r)
       }
-      if (selectedElementIds.includes(el.id)) {
+      if (selectedSet.has(el.id)) {
         drawSelectionRing(ctx, shapeIndex, cx, cy, r)
       }
     }

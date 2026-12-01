@@ -59,11 +59,16 @@ export function cartesianAdapter(config: CartesianMapConfig, scene: MapScene, wi
 
     dotAt(x, y) {
       if (config.marks === 'none') return null
-      const hit = [...visible].sort((a, b) => a.weight - b.weight).find(element => {
+      // Match drawCartesian's z-order (lightest on top, ties to earliest) in a single pass.
+      let best: { id: string; weight: number } | null = null
+      for (const element of visible) {
+        if (best && element.weight >= best.weight) continue
         const dot = project(scoresOf(element.id))
-        return onDot(x, y, dot.x, dot.y, dotRadius(config, element.weight, weightRange, scene.defaultDotRadius))
-      })
-      return hit ? { elementId: hit.id } : null
+        if (onDot(x, y, dot.x, dot.y, dotRadius(config, element.weight, weightRange, scene.defaultDotRadius))) {
+          best = element
+        }
+      }
+      return best ? { elementId: best.id } : null
     },
 
     // A lasso can never pick up a dot that isn't on screen.

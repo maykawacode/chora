@@ -43,7 +43,14 @@ function detectInPlaceSaving(): boolean {
 
 export const inPlaceSaving = detectInPlaceSaving()
 
+// Bounded like files.ts so long sessions do not accumulate stale handles.
+const MAX_HANDLES = 4
 const handles = new Map<string, WritableHandle>()
+
+function rememberHandle(path: string, handle: WritableHandle): void {
+  handles.set(path, handle)
+  while (handles.size > MAX_HANDLES) handles.delete(handles.keys().next().value!)
+}
 
 const isAbort = (e: unknown): boolean => e instanceof DOMException && e.name === 'AbortError'
 
@@ -65,7 +72,7 @@ export async function openStudyWithHandle(): Promise<string | null> {
   }
   const text = await (await handle.getFile()).text()
   const path = holdFile(handle.name, text)
-  handles.set(path, handle)
+  rememberHandle(path, handle)
   return path
 }
 
@@ -93,7 +100,7 @@ export async function chooseSaveTarget(suggestedName: string): Promise<string | 
     throw pickerError(e, 'choose where to save')
   }
   const path = pseudoPath(handle.name)
-  handles.set(path, handle)
+  rememberHandle(path, handle)
   return path
 }
 

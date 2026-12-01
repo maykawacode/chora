@@ -159,6 +159,8 @@ export function ElementsTab(): React.JSX.Element {
     .map(id => elements.find(e => e.id === id))
     .filter((e): e is NonNullable<typeof e> => e != null)
 
+  const selectedSet = new Set(selectedIds)
+
   // ── Render ────────────────────────────────────────────────────────────────────
 
   return (
@@ -176,7 +178,7 @@ export function ElementsTab(): React.JSX.Element {
               aria-multiselectable
             >
               {displayElements.map(el => {
-                const inGroup = selectedIds.includes(el.id)
+                const inGroup = selectedSet.has(el.id)
                 return (
                   <li
                     key={el.id}
