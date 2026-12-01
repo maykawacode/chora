@@ -129,17 +129,7 @@ export async function chooseSpreadsheetImport(): Promise<ImportPreviewData | nul
       result: parseSpreadsheet(await window.api.readFile(filePath))
     }
   } catch (error) {
-    await showError('Could not parse file', error)
+    showError('Could not parse file', error)
     return null
-  }
-}
-
-export async function exportDocument(): Promise<void> {
-  const filePath = await window.api.showCsvSaveDialog()
-  if (!filePath) return
-  try {
-    await window.api.writeFile(filePath, exportSpreadsheet(useAppStore.getState()))
-  } catch (error) {
-    await showError('Could not export file', error)
   }
 }

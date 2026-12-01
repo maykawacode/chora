@@ -266,22 +266,16 @@
   border-color: var(--color-focus);
 }
 
-/* Detail pane (right side). */
+/* Detail pane. */
 .detailPane {
   width: 160px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  padding: var(--space-six) var(--space-two) var(--space-two);
+  padding: var(--space-two);
   gap: var(--space-two);
   overflow-x: hidden;
   overflow-y: auto;
-}
-
-/* Without the list header (browser: the count is in Score's title), the
-   details start level with the list's first row instead of one line lower. */
-:global([data-list-headers="hidden"]) .detailPane {
-  padding-top: var(--space-two);
 }
 
 .detailPane > * {

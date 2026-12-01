@@ -7,28 +7,17 @@
 
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { usePrefsStore } from '../../store/prefsStore'
-import { hostCapabilities } from '../../lib/host'
-import { openWeight } from '../../lib/numericRange'
 import { useResizableSplitPane } from './useResizableSplitPane'
 import styles from './DataTab.module.css'
 
-/**
- * The view's list-and-detail layout. Where the host stacks these views
- * (narrowDataViews: the browser), the detail stays below the list at every
- * width and list names stay on one line, shortened with "…"; `stacked` tells the view to title its rows
- * with their full names. Elsewhere, list and detail sit side by side until
- * the view is too narrow.
- */
+/** Stacked list-and-detail layout used by Elements, Dimensions and Collections. */
 export function useDataViewLayout(): {
-  stacked: boolean
   splitPane: ReturnType<typeof useResizableSplitPane>
   className: string
 } {
-  const stacked = hostCapabilities().narrowDataViews
   return {
-    stacked,
-    splitPane: useResizableSplitPane(stacked ? 'stacked' : 'responsive'),
-    className: stacked ? `${styles.tab} ${styles.stacked}` : styles.tab
+    splitPane: useResizableSplitPane('stacked'),
+    className: `${styles.tab} ${styles.stacked}`
   }
 }
 
@@ -166,31 +155,27 @@ function wholeWeight(typed: string, current: number): number {
  * dialogs change a weight without changing selection, and an uncontrolled
  * field keyed on the item alone would show, and write back, the old value.
  *
- * `wholeNumbers` (stacked views) makes it a plain text field with no stepper
- * arrows: the typed value is rounded to a whole number of at least 1, and
- * anything that is not a number restores the current weight if it is a whole
- * number, otherwise 1. Otherwise it is a number field taking any value of at
- * least 0. Entering a whole-number field selects its value (selectAllOnEntry).
+ * Plain text field with no stepper arrows: the typed value is rounded to a
+ * whole number of at least 1, and anything that is not a number restores the
+ * current weight if it is a whole number, otherwise 1. Entering selects its
+ * value (selectAllOnEntry).
  */
-export function WeightInput({ weight, disabled, wholeNumbers, onCommit }: {
+export function WeightInput({ weight, disabled, onCommit }: {
   weight: number
   disabled: boolean
-  wholeNumbers: boolean
   onCommit: (weight: number) => void
 }): React.JSX.Element {
   return (
     <input
       className={styles.weightInput}
-      type={wholeNumbers ? 'text' : 'number'}
-      inputMode={wholeNumbers ? 'numeric' : undefined}
-      min={wholeNumbers ? undefined : 0}
+      type="text"
+      inputMode="numeric"
       aria-label="Weight"
-      {...(wholeNumbers ? selectAllOnEntry : {})}
+      {...selectAllOnEntry}
       defaultValue={weight}
       disabled={disabled}
       onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
       onBlur={e => {
-        if (!wholeNumbers) return onCommit(openWeight(Number(e.target.value)))
         const next = wholeWeight(e.target.value, weight)
         e.currentTarget.value = String(next)
         if (next !== weight) onCommit(next)

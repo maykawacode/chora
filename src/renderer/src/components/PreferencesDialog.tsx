@@ -1,101 +1,15 @@
-// ── PreferencesDialog ─────────────────────────────────────────────────────────
+// ── Settings sections ─────────────────────────────────────────────────────────
 //
-// Modal dialog for editing user preferences. Opened via Cmd+, or the app menu.
-// The sections are shared with the browser's Settings panel (web/SettingsPopup).
-//
-// Uses a local `draft` copy of the preferences so the user can cancel without
-// committing any changes. On Save, the draft is written to both the Zustand
-// store (so all components see it immediately) and to disk via IPC.
+// Preference controls rendered inside SettingsPopup. Each change applies
+// immediately through the `update` callback.
 
-import { useState } from 'react'
-import { usePrefsStore } from '../store/prefsStore'
 import { DEFAULT_PREFERENCES, type Preferences } from '../lib/preferences'
 import { ELEMENT_SHAPES } from '../lib/types'
-import { ForwardActionButton } from './ConfirmationDisc'
-import { ModalShell } from './ModalShell'
-import { hostCapabilities } from '../lib/host'
 import styles from './PreferencesDialog.module.css'
 
-interface Props { onClose: () => void }
-
-export function PreferencesDialog({ onClose }: Props): React.JSX.Element {
-  const { prefs, setPrefs } = usePrefsStore()
-  // Work on a draft so Cancel discards all changes
-  const [draft, setDraft] = useState<Preferences>({ ...prefs })
-  const [isCancelling, setIsCancelling] = useState(false)
-
-  function handleSave(): void {
-    // The draft was copied when this dialog opened, so it can be stale for
-    // values that change behind it. Dismissing an update notice while Settings
-    // sits open is the reachable case: saving a draft captured beforehand
-    // would resurrect a notice the user has already closed.
-    const next: Preferences = { ...draft, dismissedNoticeId: prefs.dismissedNoticeId }
-
-    setPrefs(next)
-    window.api?.savePreferences(next)
-    onClose()
-  }
-
-  function handleCancel(): void {
-    if (isCancelling) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      onClose()
-      return
-    }
-    setIsCancelling(true)
-  }
-
-  function restoreDefaults(): void {
-    setDraft(withDefaults)
-  }
-
-  return (
-    <ModalShell
-      overlayClassName={styles.overlay}
-      dialogClassName={styles.dialog}
-      onClose={handleCancel}
-      labelledBy="preferences-title"
-      dialogAnimationClassName={isCancelling ? 'modalZoomExit' : 'modalZoomEnter'}
-      onDialogAnimationEnd={() => {
-        if (isCancelling) onClose()
-      }}
-    >
-      <header className={styles.header}>
-        <h2 className={styles.title} id="preferences-title">Chora settings</h2>
-      </header>
-
-      <div className={styles.content}>
-        <SettingsSections values={draft} update={setDraft} />
-      </div>
-
-      <footer className={styles.buttons}>
-        <button type="button" className={styles.restoreButton} onClick={restoreDefaults}>
-          Restore defaults
-        </button>
-        <div className={styles.buttonActions}>
-          <button
-            type="button"
-            className={styles.btnCancel}
-            aria-label="Cancel settings"
-            title="Cancel settings"
-            onClick={handleCancel}
-          >
-            <svg className={styles.cancelIcon} viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5 5L19 19M19 5L5 19" />
-            </svg>
-          </button>
-          <ForwardActionButton label="Save settings" onClick={handleSave} />
-        </div>
-      </footer>
-    </ModalShell>
-  )
-}
-
 /**
- * Defaults for every choice shown in Settings. Application state kept in the
- * same record is preserved: restoring defaults must not forget the last
- * document, move the main window, or bring back a notice the user has already
- * dismissed.
+ * Defaults for every choice shown in Settings. Non-UI fields kept in the same
+ * record are preserved.
  */
 export function withDefaults(current: Preferences): Preferences {
   return {
@@ -120,27 +34,14 @@ type Setting =
   | { kind: 'color'; key: KeysOf<string>; label: string }
   | { kind: 'size'; key: KeysOf<number>; label: string; min: number; max: number }
   | { kind: 'select'; key: 'defaultMarks' | 'defaultElementShape'; label: string; options: [value: string, label: string][] }
-  /** The file "Reopen last file" would open, when there is one. */
-  | { kind: 'lastFile' }
 
 interface SettingsSection {
   id: string
   title: string
-  /** Startup and window choices, shown where the host offers them. */
-  startup?: boolean
   settings: Setting[]
 }
 
 const SETTINGS: SettingsSection[] = [
-  {
-    id: 'startup', title: 'Startup & Windows', startup: true,
-    settings: [
-      { kind: 'check', key: 'reopenLastFile', label: 'Reopen last file on startup' },
-      { kind: 'lastFile' },
-      { kind: 'check', key: 'rememberWindowPositions', label: 'Remember window positions' },
-      { kind: 'check', key: 'checkForUpdatesOnLaunch', label: 'Check for updates on launch' }
-    ]
-  },
   {
     id: 'new-maps', title: 'New Maps',
     settings: [
@@ -180,19 +81,15 @@ const SETTINGS: SettingsSection[] = [
   }
 ]
 
-/**
- * The Settings sections, shared by the desktop dialog (which edits a draft)
- * and the browser's Settings panel (which applies each change at once).
- */
+/** The Settings sections, rendered inside SettingsPopup (changes apply at once). */
 export function SettingsSections({ values, update }: {
   values: Preferences
   update: (change: (prefs: Preferences) => Preferences) => void
 }): React.JSX.Element {
   const set = <K extends keyof Preferences>(key: K, value: Preferences[K]): void =>
     update(d => ({ ...d, [key]: value }))
-  const { startupSettings } = hostCapabilities()
 
-  function row(setting: Setting): React.JSX.Element | null {
+  function row(setting: Setting): React.JSX.Element {
     switch (setting.kind) {
       case 'check':
         return (
@@ -233,18 +130,12 @@ export function SettingsSections({ values, update }: {
             </select>
           </label>
         )
-      case 'lastFile':
-        return values.lastFilePath ? (
-          <div key="lastFile" className={styles.lastFile} title={values.lastFilePath}>
-            Last: {values.lastFilePath.split('/').pop()}
-          </div>
-        ) : null
     }
   }
 
   return (
     <div className={styles.settingsGrid}>
-      {SETTINGS.filter(section => startupSettings || !section.startup).map(section => (
+      {SETTINGS.map(section => (
         <section key={section.id} className={styles.section} aria-labelledby={`preferences-${section.id}`}>
           <h3 className={styles.sectionTitle} id={`preferences-${section.id}`}>{section.title}</h3>
           {section.settings.map(row)}

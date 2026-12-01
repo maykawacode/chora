@@ -10,14 +10,12 @@ import { ScoreWindow, type ScorePanesLayout } from './components/ScoreWindow/Sco
 import { CreateMapDialog } from './components/maps/CreateMap'
 import { StarterListPicker } from './components/ScoreWindow/StarterListPicker'
 import { ImportPreview } from './components/ImportPreview'
-import { PreferencesDialog } from './components/PreferencesDialog'
 import { showStatusNotice } from './components/ScoreWindow/statusLine'
-import { WelcomeDialog, type StartHandlers } from './components/WelcomeDialog'
+import type { StartHandlers } from './components/WelcomeDialog'
 import { ConfirmationDisc } from './components/ConfirmationDisc'
 import { ModalShell } from './components/ModalShell'
 import {
   chooseSpreadsheetImport,
-  exportDocument,
   openBundledExample,
   openDocument,
   download,
@@ -25,8 +23,9 @@ import {
   type ImportPreviewData
 } from './lib/documentWorkflows'
 import type { MapType } from './lib/types'
-import { hostCapabilities } from './lib/host'
 import { CHORA_COPYRIGHT, CHORA_LICENSE, CHORA_NAME, CHORA_PRONUNCIATION, CHORA_TAGLINE } from './lib/identity'
+import { inPlaceSaving } from '../web/fileAccess'
+import { nameUntitledDocument } from '../web/documentName'
 import styles from './App.module.css'
 
 
@@ -44,7 +43,7 @@ function AboutDialog({ version, onClose }: { version: string; onClose: () => voi
       </h1>
       <p className={styles.aboutTagline}>{CHORA_TAGLINE}</p>
       <p className={styles.aboutVersion}>
-        Version {version}{hostCapabilities().kind === 'browser' ? ' (web)' : ''}
+        Version {version} (web)
       </p>
       <p className={styles.aboutCopyright}>
         {CHORA_COPYRIGHT} · <a className={styles.aboutLink} href={CHORA_LICENSE.href} target="_blank" rel="noreferrer">{CHORA_LICENSE.label}</a>
@@ -58,7 +57,7 @@ function AboutDialog({ version, onClose }: { version: string; onClose: () => voi
  * separate layers beneath it so a confirmation can open over each of them.
  */
 type Dialog =
-  | { kind: 'discard' | 'replace-on-import' | 'starters' | 'settings' | 'about' }
+  | { kind: 'discard' | 'replace-on-import' | 'starters' | 'about' }
   | { kind: 'create-map'; type: MapType }
 
 type Confirmation = Extract<Dialog['kind'], 'discard' | 'replace-on-import'>
@@ -72,17 +71,17 @@ const isConfirmation = (dialog: Dialog | null): dialog is { kind: Confirmation }
   dialog !== null && dialog.kind in CONFIRMATIONS
 
 interface AppProps {
-  /** Host-supplied surface beside the Score Window (the browser's map tiles). */
+  /** Host-supplied surface beside Score (map tiles). */
   workspace?: ReactNode
-  /** Host wrapper around the Score Window (the browser's collapsible dock). */
+  /** Host wrapper around Score (collapsible dock). */
   scoreFrame?: (score: ReactNode) => ReactNode
-  /** Host layout showing several Score views side by side (the browser). */
-  scorePanes?: ScorePanesLayout
-  /** Host a start page in place of the Welcome disc (the browser's), which can also be closed. */
+  /** Layout showing open Score views side by side. */
+  scorePanes: ScorePanesLayout
+  /** Start page shown on launch and from Info › Start Page. */
   startPage?: (start: StartHandlers & { onClose: () => void }) => ReactNode
 }
 
-export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps = {}): React.JSX.Element {
+export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps): React.JSX.Element {
   const [appVersion] = useState(() => window.api.getAppVersion())
   const filePath      = useAppStore(s => s.filePath)
   const isDirty       = useAppStore(s => s.isDirty)
@@ -125,11 +124,7 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps =
 
   useEffect(() => {
     const name = filePath ? filePath.split('/').pop() ?? filePath : 'Untitled'
-    // The browser tab shows the name as the page banner does, without the
-    // .chora/.mtda extension; the desktop window title keeps it.
-    document.title = hostCapabilities().kind === 'browser'
-      ? name.replace(/\.(chora|mtda)$/i, '') || 'Untitled'
-      : name
+    document.title = name.replace(/\.(chora|mtda)$/i, '') || 'Untitled'
   }, [filePath])
 
   // ── Menu action dispatcher ────────────────────────────────────────────────────
@@ -148,10 +143,9 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps =
         case 'save-as':            await handleSave(true);        break
         case 'download-copy':      notifyDownload('copy'); break
         case 'import-spreadsheet': await handleImport();          break
-        case 'export-spreadsheet': await handleExport();          break
+        case 'export-spreadsheet': notifyDownload('spreadsheet'); break
         case 'create-cartesian':   setDialog({ kind: 'create-map', type: 'cartesian' }); break
         case 'create-semantic':    setDialog({ kind: 'create-map', type: 'semantic' });  break
-        case 'preferences':        setDialog({ kind: 'settings' }); break
         case 'about':              setDialog({ kind: 'about' });    break
         case 'start-page':         setShowWelcome(true);          break
       }
@@ -183,11 +177,9 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps =
   }
 
   async function handleSave(forceDialog: boolean): Promise<boolean> {
-    // The browser saves by downloading; the download counts as the save.
-    const host = hostCapabilities()
-    if (host.documentSave === 'download') {
+    if (!inPlaceSaving) {
       // The first download of an untitled study asks for its name.
-      if (host.nameUntitledDocument && !await host.nameUntitledDocument()) return false
+      if (!await nameUntitledDocument()) return false
       notifyDownload('save')
       return true
     }
@@ -206,14 +198,6 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps =
   async function handleImport(): Promise<void> {
     const preview = await chooseSpreadsheetImport()
     if (preview) setImportPreview(preview)
-  }
-
-  async function handleExport(): Promise<void> {
-    if (hostCapabilities().exportByDownload) {
-      notifyDownload('spreadsheet')
-      return
-    }
-    await exportDocument()
   }
 
   async function confirmDiscard(): Promise<boolean> {
@@ -283,32 +267,27 @@ export function App({ workspace, scoreFrame, scorePanes, startPage }: AppProps =
 
       {dialog?.kind === 'starters'    && <StarterListPicker onClose={closeDialog} />}
       {dialog?.kind === 'create-map'  && <CreateMapDialog type={dialog.type} onClose={closeDialog} />}
-      {dialog?.kind === 'settings'    && <PreferencesDialog onClose={closeDialog} />}
       {dialog?.kind === 'about'       && <AboutDialog version={appVersion} onClose={closeDialog} />}
 
       {isConfirmation(dialog) && (
         <ConfirmationDisc fixed {...CONFIRMATIONS[dialog.kind]} {...confirmationAnswers(dialog.kind)} />
       )}
 
-      {showWelcome && (() => {
-        const start: StartHandlers = {
-          onExample: async () => {
-            const loaded = await handleOpenExample()
-            if (loaded) setShowWelcome(false)
-          },
-          onNew: async () => {
-            await handleNew()
-            setShowWelcome(false)
-          },
-          onOpen: async () => {
-            const loaded = await handleOpen()
-            if (loaded) setShowWelcome(false)
-          }
-        }
-        return startPage
-          ? startPage({ ...start, onClose: () => setShowWelcome(false) })
-          : <WelcomeDialog {...start} />
-      })()}
+      {showWelcome && startPage && startPage({
+        onExample: async () => {
+          const loaded = await handleOpenExample()
+          if (loaded) setShowWelcome(false)
+        },
+        onNew: async () => {
+          await handleNew()
+          setShowWelcome(false)
+        },
+        onOpen: async () => {
+          const loaded = await handleOpen()
+          if (loaded) setShowWelcome(false)
+        },
+        onClose: () => setShowWelcome(false)
+      })}
     </div>
   )
 }

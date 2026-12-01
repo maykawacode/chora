@@ -17,9 +17,9 @@ export async function startApp(options: {
   header?: ReactNode
   workspace?: ReactNode
   scoreFrame?: (score: ReactNode) => ReactNode
-  scorePanes?: ScorePanesLayout
+  scorePanes: ScorePanesLayout
   startPage?: (start: StartHandlers & { onClose: () => void }) => ReactNode
-} = {}): Promise<void> {
+}): Promise<void> {
   applyUiTheme()
 
   // Load preferences BEFORE React mounts so every component sees the correct

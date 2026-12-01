@@ -8,7 +8,6 @@ import { history } from '../../store/history'
 import { DEFAULT_PREFERENCES } from '../../lib/preferences'
 import type { Collection, Dimension, Element } from '../../lib/types'
 import { defaultCategories } from '../../lib/types'
-import { setHostCapabilities } from '../../lib/host'
 import { ElementsTab } from './ElementsTab'
 import { ConversionsTab } from './ConversionsTab'
 import { AssessTab } from './AssessTab'
@@ -130,7 +129,7 @@ describe('Dimensions and Collections lists', () => {
   it('shows a dimension weight changed elsewhere, and does not write the old one back', () => {
     render(<DimensionsTab onOpenStarterPicker={() => {}} />)
     act(() => useAppStore.getState().updateDimension('d', { weight: 63 }))
-    const weight = screen.getByRole('spinbutton') as HTMLInputElement
+    const weight = screen.getByRole('textbox', { name: 'Weight' }) as HTMLInputElement
     expect(weight.value).toBe('63')
     fireEvent.blur(weight)
     expect(useAppStore.getState().dimensions[0].weight).toBe(63)
@@ -150,12 +149,10 @@ describe('Dimensions and Collections lists', () => {
   })
 })
 
-describe('Stacked list-and-detail views (browser)', () => {
+describe('Stacked list-and-detail views', () => {
   beforeEach(() => {
-    setHostCapabilities({ narrowDataViews: true })
     study([element('a')], [{ ...dimension('d'), poleA: 'A very long first pole', poleB: 'An even longer second pole' }])
   })
-  afterEach(() => setHostCapabilities({ narrowDataViews: false }))
 
   it('keeps the detail below the list at any width', () => {
     const { container } = render(<ElementsTab />)
@@ -229,12 +226,6 @@ describe('Stacked list-and-detail views (browser)', () => {
       .find(el => el.style.gridTemplateColumns === 'minmax(0, 1fr)')!
     expect(rail.style.gridTemplateRows).toMatch(/^minmax\(0(px)?, \d+fr\) 0 minmax\(0(px)?, \d+fr\)$/)
     expect(rail.children).toHaveLength(3)
-  })
-
-  it('leaves list and detail side by side where the host does not stack them', () => {
-    setHostCapabilities({ narrowDataViews: false })
-    const { container } = render(<ElementsTab />)
-    expect((container.firstElementChild as HTMLElement).style.gridTemplateRows).toBe('minmax(0, 1fr)')
   })
 })
 

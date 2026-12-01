@@ -16,7 +16,6 @@ import styles from './AssessTab.module.css'
 import { CollectionChoiceRow } from '../CollectionChoiceRow'
 import { scoreOwnsKeys } from '../../lib/overlayStack'
 import { memberCount } from '../maps/collections'
-import { hostCapabilities } from '../../lib/host'
 
 type Membership = 'all' | 'none' | 'mixed'
 
@@ -35,11 +34,9 @@ export function AssessTab(): React.JSX.Element {
   const setScore        = useAppStore(s => s.setScore)
   const setCollection   = useAppStore(s => s.setElementsCollection)
 
-  // Browser: the two columns stay side by side however narrow the view, and
-  // names shorten with "…" (narrowDataViews).
-  const narrow = hostCapabilities().narrowDataViews
-  const splitPane = useResizableSplitPane(narrow ? 'beside' : 'responsive')
-  // Browser: a line between Dimensions and Collections sets their heights.
+  // The two columns stay side by side however narrow the view, and a divider
+  // between Dimensions and Collections sets their heights.
+  const splitPane = useResizableSplitPane('beside')
   const rail = useResizableSplitPane('stacked')
   const keyHold = useHistoryGesture()
 
@@ -212,7 +209,7 @@ export function AssessTab(): React.JSX.Element {
   // ── Render ────────────────────────────────────────────────────────────────────
 
   return (
-    <div className={narrow ? `${styles.tab} ${styles.narrow}` : styles.tab}>
+    <div className={`${styles.tab} ${styles.narrow}`}>
       <div className={styles.scoreKey} aria-label="Scoring status key">
         <span><span className={styles.keySymbol}>–</span>No score</span>
         <span><span className={styles.keySymbol}>◇</span>Incomplete scores</span>
@@ -291,7 +288,7 @@ export function AssessTab(): React.JSX.Element {
                     <span className={styles.indicator} title={statusLabel} aria-label={statusLabel}>
                       {status}
                     </span>
-                    <span className={styles.rowName} title={narrow ? element.name : undefined}>{element.name || 'Untitled element'}</span>
+                    <span className={styles.rowName} title={element.name}>{element.name || 'Untitled element'}</span>
                   </li>
                 )
               })}
@@ -302,13 +299,13 @@ export function AssessTab(): React.JSX.Element {
         <div className={styles.resizeHandle} style={splitPane.dividerStyle} {...splitPane.dividerProps} />
 
         <div
-          ref={narrow ? rail.containerRef : undefined}
+          ref={rail.containerRef}
           className={styles.controlRail}
-          style={narrow ? { ...splitPane.rightPaneStyle, ...rail.containerStyle } : splitPane.rightPaneStyle}
+          style={{ ...splitPane.rightPaneStyle, ...rail.containerStyle }}
         >
           <section
             className={`${styles.section} ${styles.dimensionsSection}`}
-            style={narrow ? rail.leftPaneStyle : undefined}
+            style={rail.leftPaneStyle}
           >
             <h3 className={styles.sectionTitle}>Dimensions</h3>
             {dimensions.length === 0 ? (
@@ -352,7 +349,7 @@ export function AssessTab(): React.JSX.Element {
                       <span className={styles.indicator} title={completionLabel} aria-label={completionLabel}>
                         {status}
                       </span>
-                      <span className={styles.rowName} title={narrow ? dimension.label : undefined}>{dimension.label || 'Untitled dimension'}</span>
+                      <span className={styles.rowName} title={dimension.label}>{dimension.label || 'Untitled dimension'}</span>
                     </li>
                   )
                 })}
@@ -360,11 +357,11 @@ export function AssessTab(): React.JSX.Element {
             )}
           </section>
 
-          {narrow && <div className={styles.resizeHandle} style={rail.dividerStyle} {...rail.dividerProps} />}
+          <div className={styles.resizeHandle} style={rail.dividerStyle} {...rail.dividerProps} />
 
           <section
             className={`${styles.section} ${styles.collectionsSection}`}
-            style={narrow ? rail.rightPaneStyle : undefined}
+            style={rail.rightPaneStyle}
           >
             <h3 className={styles.sectionTitle}>
               <span>

@@ -12,149 +12,19 @@
   font-size: var(--font-size-body);
 }
 
-.titleBar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  flex-shrink: 0;
-  height: var(--size-title-bar);
-  min-width: 0;
-  padding: 0 var(--main-window-inset);
-  background: var(--color-surface-base);
-}
-
-.titleLine {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-two);
-  min-width: 0;
-  transform: translateY(5px);
-}
-
-.productName,
-.titleDivider {
-  flex: none;
-  font-size: var(--font-size-body);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-secondary);
-  user-select: none;
-  pointer-events: none;
-}
-
-.titleDivider {
-  color: var(--color-border-control);
-}
-
-.titleGroup {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-two);
-  min-width: 0;
-}
-
-.windowTitle {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--font-size-body);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  pointer-events: none;
-  user-select: none;
-}
-
-.statusBar {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  justify-content: center;
-  height: var(--size-status-bar);
-  min-height: var(--size-status-bar);
-  min-width: 0;
-  padding: var(--space-one) var(--main-window-inset);
-  background: var(--color-surface-base);
-  line-height: var(--line-height-compact);
-}
-
-.statusMessage {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-control);
-  font-weight: var(--font-weight-regular);
-}
-
-.tabBar {
-  display: flex;
-  flex-shrink: 0;
-  min-width: 0;
-  overflow: visible;
-  border-bottom: 1px solid var(--color-border-control);
-  background: var(--color-surface-base);
-  padding: 0 var(--main-window-inset);
-  gap: var(--space-one);
-}
-
-.tab {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: var(--size-control);
-  padding: var(--space-one) var(--space-four);
-  border: 1px solid var(--color-border-control);
-  margin-bottom: -1px;
-  background: var(--color-surface-chrome-strong);
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  border-radius: var(--radius-subtle) var(--radius-subtle) 0 0;
-  font-size: var(--font-size-control);
-  font-weight: var(--font-weight-medium);
-  font-family: inherit;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tabIcon {
-  flex: 0 0 auto;
-  padding-right: var(--space-two);
-  padding-left: var(--space-two);
-  font-size: 16px;
-  line-height: 1;
-}
-
-.tab:hover {
-  background: var(--color-surface-hover);
-}
-
-.tabActive,
-.tabActive:hover {
-  position: relative;
-  z-index: 1;
-  border-bottom-color: var(--color-surface-base);
-  background: var(--color-surface-base);
-  color: var(--color-text-primary);
-  font-weight: var(--font-weight-semibold);
-}
-
 .tabContent {
   flex: 1;
   width: 100%;
   min-width: 0;
   min-height: 0;
-  padding-top: var(--space-one);
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
-/* Browser: the current tab's title in place of the tab bar, set like a map
-   tile's title (MapPanel.module.css .title in a title-bar-high row). */
+/* Each view's title, set like a map tile's title (MapPanel.module.css .title). */
 .paneTitle {
   flex: 0 0 var(--size-title-bar);
-  /* Fixed height too, so it sits the same in Settings' grid layout. */
   height: var(--size-title-bar);
   display: flex;
   align-items: center;
@@ -176,7 +46,7 @@
   white-space: nowrap;
 }
 
-/* Elements sort toggle at the title's right end (the desktop's list-header badge). */
+/* Elements sort toggle at the title's right end. */
 .paneSort {
   flex: none;
   padding: 1px var(--space-one);
@@ -193,30 +63,4 @@
 
 .paneSort:hover {
   color: var(--color-text-primary);
-}
-
-/* Directly under the title, without the gap kept below the tab bar. */
-.tabContentUnderTitle {
-  padding-top: 0;
-}
-
-/* Keep all five workflow tabs visible near the application's 400px minimum
-   width. The default spacing remains unchanged at normal window sizes. */
-@media (max-width: 420px) {
-  .tabBar {
-    gap: 3px;
-    padding-right: var(--main-window-inset);
-    padding-left: var(--main-window-inset);
-  }
-
-  .tab {
-    flex: 1;
-    min-width: 0;
-    padding: var(--space-one) 2px;
-    font-size: var(--font-size-meta);
-  }
-
-  .tabIcon {
-    font-size: 15px;
-  }
 }

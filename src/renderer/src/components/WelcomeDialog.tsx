@@ -1,7 +1,6 @@
-// ── WelcomeDialog ─────────────────────────────────────────────────────────────
+// ── StartActions ──────────────────────────────────────────────────────────────
 //
-// Shown on startup when no file is being auto-reopened. Gives the user a clear
-// choice between example data, a new file, and an existing file.
+// The three ways to start a study (Example, New, Open), rendered on StartPage.
 
 import styles from './WelcomeDialog.module.css'
 
@@ -11,12 +10,10 @@ export interface StartHandlers {
   onOpen:    () => void
 }
 
-type Props = StartHandlers
+/** Visible labels for the start buttons; each also becomes the button's name. */
+interface StartLabels { example: string; new: string; open: string }
 
-/** Visible labels a host page may give the start buttons; each also becomes the button's name. */
-export interface StartLabels { example: string; new: string; open: string }
-
-/** Example, New and Existing: the ways to start, shared by this disc and the browser's start page. */
+/** Example, New and Open: the ways to start a study. */
 export function StartActions({ className, labels, onExample, onNew, onOpen }: StartHandlers & {
   className: string
   labels?: StartLabels
@@ -67,29 +64,6 @@ export function StartActions({ className, labels, onExample, onNew, onOpen }: St
         </span>
         <span className={styles.actionLabel}>{labels?.open ?? 'Existing'}</span>
       </button>
-    </div>
-  )
-}
-
-export function WelcomeDialog({ onExample, onNew, onOpen }: Props): React.JSX.Element {
-  return (
-    <div className={styles.backdrop}>
-      <div
-        className={`${styles.disc} modalZoomEnter`}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="welcome-dialog-title"
-        aria-describedby="welcome-dialog-subtitle"
-      >
-        <div className={styles.copy}>
-          <h1 className={styles.title} id="welcome-dialog-title">Chora</h1>
-          <p className={styles.subtitle} id="welcome-dialog-subtitle">
-            Spatial reasoning for<br />qualitative data
-          </p>
-        </div>
-
-        <StartActions className={styles.actions} onExample={onExample} onNew={onNew} onOpen={onOpen} />
-      </div>
     </div>
   )
 }

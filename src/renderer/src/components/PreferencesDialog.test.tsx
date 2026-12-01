@@ -5,7 +5,6 @@ import { useState } from 'react'
 import { installDomStubs } from '../../test/dom'
 import { DEFAULT_PREFERENCES, type Preferences } from '../lib/preferences'
 import { SettingsSections } from './PreferencesDialog'
-import { setHostCapabilities } from '../lib/host'
 
 // The Settings sections built from the settings table: which sections show,
 // and that each kind of control writes its preference.
@@ -13,7 +12,7 @@ import { setHostCapabilities } from '../lib/host'
 let latest: Preferences = DEFAULT_PREFERENCES
 
 function Harness(): React.JSX.Element {
-  const [values, setValues] = useState<Preferences>({ ...DEFAULT_PREFERENCES, lastFilePath: '/notes/study.chora' })
+  const [values, setValues] = useState<Preferences>({ ...DEFAULT_PREFERENCES })
   latest = values
   return <SettingsSections values={values} update={change => setValues(change)} />
 }
@@ -22,22 +21,12 @@ beforeAll(installDomStubs)
 afterEach(cleanup)
 
 describe('Settings sections', () => {
-  const shared = ['New Maps', 'Elements', 'Data', 'Map Labels & Marks', 'Dimension-to-color Gradient']
+  const sections = ['New Maps', 'Elements', 'Data', 'Map Labels & Marks', 'Dimension-to-color Gradient']
   const titles = (): (string | null)[] => screen.getAllByRole('heading').map(h => h.textContent)
 
-  it('shows the startup section, with the last file, only where the host offers it', () => {
+  it('shows the browser settings sections', () => {
     render(<Harness />)
-    expect(titles()).toEqual(['Startup & Windows', ...shared])
-    expect(screen.getByText('Last: study.chora')).toBeTruthy()
-    cleanup()
-
-    setHostCapabilities({ startupSettings: false })
-    try {
-      render(<Harness />)
-      expect(titles()).toEqual(shared)
-    } finally {
-      setHostCapabilities({ startupSettings: true })
-    }
+    expect(titles()).toEqual(sections)
   })
 
   it('writes each kind of setting', () => {

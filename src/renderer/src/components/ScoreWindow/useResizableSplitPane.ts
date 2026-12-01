@@ -1,11 +1,8 @@
 import { useCallback, useRef, useState } from 'react'
 import type { CSSProperties, PointerEventHandler } from 'react'
 
-const PANE_MIN_WIDTH = 200
 /** Kept side by side at any width ('beside'), each pane can be dragged down to this. */
 const BESIDE_PANE_MIN_WIDTH = 48
-/** Narrower than two panes side by side, the list stacks above its detail. */
-const STACK_BELOW_WIDTH = 2 * PANE_MIN_WIDTH
 /** Each pane's least height while stacked. */
 const PANE_MIN_HEIGHT = 120
 const DIVIDER_HIT_WIDTH = 5
@@ -19,10 +16,7 @@ interface DividerProps {
 }
 
 interface ResizableSplitPane {
-  /** Attach to the container; it is watched for when to stack. */
   containerRef: (el: HTMLDivElement | null) => void
-  /** The list sits above its detail rather than beside it. */
-  stacked: boolean
   containerStyle: CSSProperties
   leftPaneStyle: CSSProperties
   rightPaneStyle: CSSProperties
@@ -37,40 +31,22 @@ function clampDividerRatio(desiredRatio: number, length: number, paneMin: number
 }
 
 /**
- * One symmetric resize model for every two-pane workspace in the Score
- * Window. React stores only the divider ratio; CSS Grid owns the pane sizes
- * and responds to window resizing without pixel synchronization. Narrower
- * than two panes side by side, the panes stack, list above detail, and the
- * divider resizes their heights; an observer watches the width for that.
- * `layout` 'stacked' keeps them stacked at every width; 'beside' keeps them
- * side by side at every width, each free to shrink well below its usual
- * minimum.
+ * One symmetric resize model for every two-pane workspace in Score. React
+ * stores only the divider ratio; CSS Grid owns the pane sizes. `'stacked'`
+ * keeps panes above/below; `'beside'` keeps them side by side at every width.
  */
-export type SplitLayout = 'responsive' | 'stacked' | 'beside'
+type SplitLayout = 'stacked' | 'beside'
 
-export function useResizableSplitPane(layout: SplitLayout = 'responsive'): ResizableSplitPane {
+export function useResizableSplitPane(layout: SplitLayout): ResizableSplitPane {
   const containerEl = useRef<HTMLDivElement | null>(null)
-  const observer = useRef<ResizeObserver | null>(null)
   const activePointerId = useRef<number | null>(null)
   const lastClient = useRef<number | null>(null)
   const dividerRatioRef = useRef(0.5)
   const [dividerRatio, setDividerRatio] = useState(0.5)
-  const [narrow, setNarrow] = useState(false)
-  const stacked = layout === 'stacked' || (layout === 'responsive' && narrow)
-  const sideMin = layout === 'beside' ? BESIDE_PANE_MIN_WIDTH : PANE_MIN_WIDTH
+  const stacked = layout === 'stacked'
 
   const containerRef = useCallback((el: HTMLDivElement | null) => {
-    observer.current?.disconnect()
-    observer.current = null
     containerEl.current = el
-    if (!el) return
-    const check = (): void => {
-      // A hidden container (Score collapsed) measures 0; keep its last layout.
-      if (el.clientWidth > 0) setNarrow(el.clientWidth < STACK_BELOW_WIDTH)
-    }
-    check()
-    observer.current = new ResizeObserver(check)
-    observer.current.observe(el)
   }, [])
 
   // Along the axis the panes share: across while side by side, down while stacked.
@@ -78,7 +54,7 @@ export function useResizableSplitPane(layout: SplitLayout = 'responsive'): Resiz
     const bounds = container.getBoundingClientRect()
     return stacked
       ? { length: container.clientHeight, start: bounds.top, paneMin: PANE_MIN_HEIGHT }
-      : { length: container.clientWidth, start: bounds.left, paneMin: sideMin }
+      : { length: container.clientWidth, start: bounds.left, paneMin: BESIDE_PANE_MIN_WIDTH }
   }
   const pointerAt = (event: { clientX: number; clientY: number }): number => stacked ? event.clientY : event.clientX
 
@@ -129,7 +105,6 @@ export function useResizableSplitPane(layout: SplitLayout = 'responsive'): Resiz
   if (stacked) {
     return {
       containerRef,
-      stacked,
       containerStyle: {
         display: 'grid',
         gridTemplateColumns: 'minmax(0, 1fr)',
@@ -165,19 +140,12 @@ export function useResizableSplitPane(layout: SplitLayout = 'responsive'): Resiz
 
   return {
     containerRef,
-    stacked,
     containerStyle: {
       display: 'grid',
-      // Keep both flexible factors above 1fr. Sub-1fr tracks represent partial
-      // shares in CSS Grid; when their sibling hits its 200px minimum, that can
-      // leave unused space instead of filling the container.
-      // Kept beside at any width, the panes may shrink to nothing in CSS; drags stop at sideMin.
-      gridTemplateColumns: layout === 'beside'
-        ? `minmax(0, ${first}fr) 0 minmax(0, ${second}fr)`
-        : `minmax(${PANE_MIN_WIDTH}px, ${first}fr) 0 minmax(${PANE_MIN_WIDTH}px, ${second}fr)`,
+      // Keep both flexible factors above 1fr; kept beside at any width, drags stop at BESIDE_PANE_MIN_WIDTH.
+      gridTemplateColumns: `minmax(0, ${first}fr) 0 minmax(0, ${second}fr)`,
       // A shrinkable grid row is required for descendant lists to become
-      // scroll containers. The default auto row otherwise follows their
-      // min-content height and can grow beyond the visible tab workspace.
+      // scroll containers.
       gridTemplateRows: 'minmax(0, 1fr)',
       width: '100%',
       maxWidth: '100%',

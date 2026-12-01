@@ -16,7 +16,6 @@ import { DEFAULT_COLLECTION_COLOR } from '../../lib/color'
 import { paletteForUncolored } from '../../store/transforms'
 import { ConfirmationDisc } from '../ConfirmationDisc'
 import { AddRow, listKeys, selectAllOnEntry, useConfirmedDelete, useDataViewLayout, useSelectFirstOnOpen } from './dataList'
-import { hostCapabilities } from '../../lib/host'
 import styles from './DataTab.module.css'
 
 export function CollectionsTab(): React.JSX.Element {
@@ -38,7 +37,7 @@ export function CollectionsTab(): React.JSX.Element {
   const selected = collections.find(c => c.id === selectedId) ?? null
   useSelectFirstOnOpen(!!selected, collections[0]?.id, selectCollection)
 
-  const { stacked, splitPane, className } = useDataViewLayout()
+  const { splitPane, className } = useDataViewLayout()
 
   // Deleting a collection drops it from every member's collectionIds.
   const deletion = useConfirmedDelete(ids => { for (const id of ids) removeCollection(id) })
@@ -55,11 +54,6 @@ export function CollectionsTab(): React.JSX.Element {
     <div className={className} ref={splitPane.containerRef} style={splitPane.containerStyle}>
       {/* ── List pane ── */}
       <div className={styles.listPane} style={splitPane.leftPaneStyle}>
-        {/* The browser shows the count in Score's title instead. */}
-        {hostCapabilities().scoreChrome && (
-          <div className={styles.listHeader}>Collections ({collections.length})</div>
-        )}
-
         <div className={styles.listEditor}>
           {collections.length > 0 && (
             <ul
@@ -83,7 +77,7 @@ export function CollectionsTab(): React.JSX.Element {
                     className={styles.collectionSwatch}
                     style={{ background: collection.color, borderColor: collection.color }}
                   />
-                  <span className={styles.name} title={stacked ? collection.name : undefined}>{collection.name}</span>
+                  <span className={styles.name} title={collection.name}>{collection.name}</span>
                 </li>
               ))}
             </ul>
@@ -111,7 +105,7 @@ export function CollectionsTab(): React.JSX.Element {
             className={styles.poleInput}
             defaultValue={selected?.name ?? ''}
             disabled={!selected}
-            {...(stacked ? selectAllOnEntry : {})}
+            {...selectAllOnEntry}
             onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Tab') e.currentTarget.blur() }}
             onBlur={e => {
               const v = e.target.value.trim()

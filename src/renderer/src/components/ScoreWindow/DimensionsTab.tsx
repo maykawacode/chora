@@ -10,67 +10,14 @@
 //   - Every deletion follows the global confirmDeleteData preference
 //   Escape dismisses the confirmation dialog.
 
-import { useRef, useState, useEffect } from 'react'
 import { useAppStore } from '../../store/appStore'
 import { historyField } from '../../store/historyBindings'
-import { hostCapabilities } from '../../lib/host'
 import styles from './DataTab.module.css'
 import { formatRange, numericRange } from '../../lib/numericRange'
 import { ConfirmationDisc } from '../ConfirmationDisc'
 import { AddRow, WeightInput, listKeys, selectAllOnEntry, useConfirmedDelete, useDataViewLayout, useSelectFirstOnOpen } from './dataList'
 
 interface Props { onOpenStarterPicker: () => void }
-
-interface DimensionListLabelProps {
-  poleA: string
-  poleB: string
-  /** Break onto two lines, one pole each, when the label does not fit; otherwise shorten it with "…". */
-  wrap: boolean
-}
-
-function DimensionListLabel({ poleA, poleB, wrap }: DimensionListLabelProps): React.JSX.Element {
-  const containerRef = useRef<HTMLSpanElement>(null)
-  const measureRef = useRef<HTMLSpanElement>(null)
-  const [isWrapped, setIsWrapped] = useState(false)
-  const displayLabel = `${poleA} - ${poleB}`
-
-  useEffect(() => {
-    const container = containerRef.current
-    const measure = measureRef.current
-    if (!wrap || !container || !measure) return
-
-    const updateWrapping = (): void => {
-      setIsWrapped(measure.scrollWidth > container.clientWidth)
-    }
-    updateWrapping()
-
-    const observer = new ResizeObserver(updateWrapping)
-    observer.observe(container)
-    observer.observe(measure)
-    return () => observer.disconnect()
-  }, [displayLabel, wrap])
-
-  if (!wrap) {
-    return <span className={`${styles.name} ${styles.dimensionName}`} title={displayLabel}>{displayLabel}</span>
-  }
-
-  return (
-    <span
-      ref={containerRef}
-      className={`${styles.name} ${styles.dimensionName} ${isWrapped ? styles.dimensionNameWrapped : ''}`}
-      aria-label={displayLabel}
-    >
-      <span ref={measureRef} className={styles.dimensionMeasure} aria-hidden="true">{displayLabel}</span>
-      {isWrapped
-        ? <>
-            <span className={styles.dimensionPole}>{poleA} -</span>
-            <span className={`${styles.dimensionPole} ${styles.dimensionPoleB}`}>{poleB}</span>
-          </>
-        : displayLabel
-      }
-    </span>
-  )
-}
 
 export function DimensionsTab({ onOpenStarterPicker }: Props): React.JSX.Element {
   const dimensions      = useAppStore(s => s.dimensions)
@@ -83,7 +30,7 @@ export function DimensionsTab({ onOpenStarterPicker }: Props): React.JSX.Element
 
   const selected = dimensions.find(d => d.id === selectedId) ?? null
   useSelectFirstOnOpen(!!selected, dimensions[0]?.id, selectDimension)
-  const { stacked, splitPane, className } = useDataViewLayout()
+  const { splitPane, className } = useDataViewLayout()
   const deletion = useConfirmedDelete(ids => { for (const id of ids) removeDimension(id) })
   const confirmDeleteId = deletion.pendingIds[0] ?? null
 
@@ -109,11 +56,6 @@ export function DimensionsTab({ onOpenStarterPicker }: Props): React.JSX.Element
     <div className={className} ref={splitPane.containerRef} style={splitPane.containerStyle}>
       {/* ── List pane ── */}
       <div className={styles.listPane} style={splitPane.leftPaneStyle}>
-        {/* The browser shows the count in Score's title instead. */}
-        {hostCapabilities().scoreChrome && (
-          <div className={styles.listHeader}>Dimensions ({dimensions.length})</div>
-        )}
-
         <div className={styles.listEditor}>
           {dimensions.length > 0 && (
             <ul
@@ -127,15 +69,18 @@ export function DimensionsTab({ onOpenStarterPicker }: Props): React.JSX.Element
               })}
               aria-label="Dimensions"
             >
-              {dimensions.map(dim => (
-                <li
-                  key={dim.id}
-                  className={`${styles.listItem} ${dim.id === selectedId ? styles.selected : ''}`}
-                  onClick={() => selectDimension(dim.id)}
-                >
-                  <DimensionListLabel poleA={dim.poleA} poleB={dim.poleB} wrap={!stacked} />
-                </li>
-              ))}
+              {dimensions.map(dim => {
+                const displayLabel = `${dim.poleA} - ${dim.poleB}`
+                return (
+                  <li
+                    key={dim.id}
+                    className={`${styles.listItem} ${dim.id === selectedId ? styles.selected : ''}`}
+                    onClick={() => selectDimension(dim.id)}
+                  >
+                    <span className={`${styles.name} ${styles.dimensionName}`} title={displayLabel}>{displayLabel}</span>
+                  </li>
+                )
+              })}
             </ul>
           )}
 
@@ -164,7 +109,7 @@ export function DimensionsTab({ onOpenStarterPicker }: Props): React.JSX.Element
             className={styles.poleInput}
             defaultValue={selected?.poleA ?? ''}
             disabled={!selected}
-            {...(stacked ? selectAllOnEntry : {})}
+            {...selectAllOnEntry}
             onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Tab') e.currentTarget.blur() }}
             onBlur={e => {
               const v = e.target.value.trim()
@@ -179,7 +124,7 @@ export function DimensionsTab({ onOpenStarterPicker }: Props): React.JSX.Element
             className={styles.poleInput}
             defaultValue={selected?.poleB ?? ''}
             disabled={!selected}
-            {...(stacked ? selectAllOnEntry : {})}
+            {...selectAllOnEntry}
             onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Tab') e.currentTarget.blur() }}
             onBlur={e => {
               const v = e.target.value.trim()
@@ -193,7 +138,6 @@ export function DimensionsTab({ onOpenStarterPicker }: Props): React.JSX.Element
             key={`weight-${selected?.id ?? 'none'}-${selected?.weight ?? 1}`}
             weight={selected?.weight ?? 1}
             disabled={!selected}
-            wholeNumbers={stacked}
             onCommit={weight => { if (selected) updateDimension(selected.id, { weight }) }}
           />
           <span className={styles.range}>{formatRange(weightRange)}</span>
