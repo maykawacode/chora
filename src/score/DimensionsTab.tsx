@@ -67,7 +67,7 @@ export function DimensionsTab({ onOpenStarterPicker }: Props): React.JSX.Element
                 onStep: selectDimension,
                 onDelete: () => selectedId && deletion.request([selectedId])
               })}
-              aria-label="Dimensions"
+              aria-label="Qualities"
             >
               {dimensions.map(dim => {
                 const displayLabel = `${dim.poleA} - ${dim.poleB}`
@@ -84,7 +84,7 @@ export function DimensionsTab({ onOpenStarterPicker }: Props): React.JSX.Element
             </ul>
           )}
 
-          <AddRow placeholder="New dimension (e.g. Hot–Cold)…" focusOnOpen={dimensions.length === 0} onAdd={addDimension}>
+          <AddRow placeholder="New quality (e.g. Hot–Cold)…" focusOnOpen={dimensions.length === 0} onAdd={addDimension}>
             <button
               className={styles.starterBtn}
               onClick={onOpenStarterPicker}

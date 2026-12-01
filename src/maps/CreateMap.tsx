@@ -54,7 +54,7 @@ function DimensionPicker({ type, onCreated }: {
       <p className={styles.subtitle}>{info.picker.hint(elements.length)}</p>
 
       {dimensions.length < 2 && (
-        <p className={styles.warning}>You need at least two dimensions.</p>
+        <p className={styles.warning}>You need at least two qualities.</p>
       )}
 
       <ul className={styles.list}>
@@ -69,7 +69,7 @@ function DimensionPicker({ type, onCreated }: {
               onClick={() => toggle(dim.id)}
             >
               {(mark || !pair) && <span className={styles.axisLabel}>{mark}</span>}
-              <span className={styles.dimLabel}>{dim.label || `Dimension ${i + 1}`}</span>
+              <span className={styles.dimLabel}>{dim.label || `Quality ${i + 1}`}</span>
             </li>
           )
         })}

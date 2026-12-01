@@ -25,7 +25,7 @@ import styles from './ConversionsTab.module.css'
 type Kind = 'dim-scores' | 'el-weight' | 'collection' | 'el-shape' | 'el-color'
 
 const KIND_LABELS: Record<Kind, string> = {
-  'dim-scores': 'Dimension scores',
+  'dim-scores': 'Quality scores',
   'el-weight':  'Element weight',
   'collection': 'Collection membership',
   'el-shape':   'Element shape',
@@ -101,7 +101,7 @@ type RandomTarget = 'elements' | 'dimensions' | 'collections'
 type RandomAttribute = 'weights' | 'colors' | 'shapes' | 'members' | 'scores' | 'weight'
 
 const TARGET_LABELS: Record<RandomTarget, string> = {
-  elements: 'Elements', dimensions: 'Dimensions', collections: 'Collections'
+  elements: 'Elements', dimensions: 'Qualities', collections: 'Collections'
 }
 
 const ATTRIBUTE_LABELS: Record<RandomAttribute, string> = {
@@ -153,7 +153,7 @@ const RANDOM_TARGETS = [...new Set(RANDOMIZERS.map(r => r.target))]
 /** Predefined whole-study conversions. Each replaces a great deal, so it applies in red; one Undo reverses it. */
 const ADVANCED: { id: string; label: string; summary: string; apply: Transform }[] = [
   { id: 'randomize-all', label: 'Randomize All Values',
-    summary: 'Gives every element a random weight, color, shape, set of collections and score on every dimension; every dimension a random weight; and every collection a random color. Replaces all existing values.',
+    summary: 'Gives every element a random weight, color, shape, set of collections and score on every quality; every quality a random weight; and every collection a random color. Replaces all existing values.',
     apply: randomizeAll }
 ]
 
@@ -173,16 +173,16 @@ function useChoices<T extends object>(initial: T): [T & { applied: boolean }, (p
 
 /** A dimension's name as the menus and result texts show it, numbered when it has no label. */
 const dimensionName = (dimension: Dimension, dimensions: Dimension[]): string =>
-  dimension.label || `Dimension ${dimensions.indexOf(dimension) + 1}`
+  dimension.label || `Quality ${dimensions.indexOf(dimension) + 1}`
 
-/** A dimension menu, or a hint when there are none; `exclude` leaves one out. */
+/** A quality menu, or a hint when there are none; `exclude` leaves one out. */
 function DimensionSelect({ dimensions, value, onChange, label, exclude }: {
   dimensions: Dimension[]; value: string; onChange: (id: string) => void; label: string; exclude?: string
 }): React.JSX.Element {
-  if (dimensions.length === 0) return <p className={styles.hint}>No dimensions defined.</p>
+  if (dimensions.length === 0) return <p className={styles.hint}>No qualities defined.</p>
   return (
     <select className={styles.select} value={value} onChange={e => onChange(e.target.value)} aria-label={label}>
-      <option value="">Choose dimension…</option>
+      <option value="">Choose quality…</option>
       {dimensions.filter(d => d.id !== exclude).map(d => (
         <option key={d.id} value={d.id}>{dimensionName(d, dimensions)}</option>
       ))}
@@ -252,7 +252,7 @@ export function ConversionsTab(): React.JSX.Element {
 
   const findDimension = (id: string): Dimension | null => dimensions.find(d => d.id === id) ?? null
   const nameOf = (dimension: Dimension | null): string =>
-    dimension ? dimensionName(dimension, dimensions) : 'the chosen dimension'
+    dimension ? dimensionName(dimension, dimensions) : 'the chosen quality'
 
   // ── Mapping ──
   const [mapping, chooseMapping, mappingApplied] = useChoices<MappingChoices>({
@@ -337,13 +337,13 @@ export function ConversionsTab(): React.JSX.Element {
           </select>
 
           {mapping.from === 'dim-scores' && (
-            <SubControl label="Dimension">
+            <SubControl label="Quality">
               <DimensionSelect
                 dimensions={dimensions}
                 value={mapping.fromDimId}
-                // A dimension cannot be copied onto itself.
+                // A quality cannot be copied onto itself.
                 onChange={id => chooseMapping({ fromDimId: id, ...(id === mapping.toDimId && { toDimId: '' }) })}
-                label="Source dimension"
+                label="Source quality"
               />
             </SubControl>
           )}
@@ -369,12 +369,12 @@ export function ConversionsTab(): React.JSX.Element {
           </select>
 
           {mapping.to === 'dim-scores' && (
-            <SubControl label="Dimension">
+            <SubControl label="Quality">
               <DimensionSelect
                 dimensions={dimensions}
                 value={mapping.toDimId}
                 onChange={id => chooseMapping({ toDimId: id })}
-                label="Destination dimension"
+                label="Destination quality"
                 exclude={mapping.from === 'dim-scores' ? mapping.fromDimId : undefined}
               />
             </SubControl>
@@ -439,17 +439,17 @@ export function ConversionsTab(): React.JSX.Element {
             onChange={e => chooseRandom({ target: e.target.value as RandomTarget | '', attribute: '', dimId: '' })}
             aria-label="Randomize for"
           >
-            <option value="">Choose elements, dimensions or collections…</option>
+            <option value="">Choose elements, qualities or collections…</option>
             {RANDOM_TARGETS.map(t => <option key={t} value={t}>{TARGET_LABELS[t]}</option>)}
           </select>
 
           {forDimension && (
-            <SubControl label="Dimension">
+            <SubControl label="Quality">
               <DimensionSelect
                 dimensions={dimensions}
                 value={random.dimId}
                 onChange={id => chooseRandom({ dimId: id })}
-                label="Dimension to randomize"
+                label="Quality to randomize"
               />
             </SubControl>
           )}
@@ -466,7 +466,7 @@ export function ConversionsTab(): React.JSX.Element {
             aria-label="Attribute to randomize"
           >
             {!attributeReady
-              ? <option value="">{forDimension ? 'Choose a dimension first…' : 'Choose what to randomize for first…'}</option>
+              ? <option value="">{forDimension ? 'Choose a quality first…' : 'Choose what to randomize for first…'}</option>
               : <>
                   <option value="">Choose attribute…</option>
                   {RANDOMIZERS.filter(r => r.target === random.target).map(r => (
@@ -488,12 +488,12 @@ export function ConversionsTab(): React.JSX.Element {
         )}
       </Group>
 
-      <Group title="Scale Dimension to Range">
+      <Group title="Scale Quality to Range">
         <DimensionSelect
           dimensions={dimensions}
           value={spread.dimId}
           onChange={id => chooseSpread({ dimId: id })}
-          label="Dimension to spread"
+          label="Quality to spread"
         />
 
         {spreadDim && (
@@ -517,7 +517,7 @@ export function ConversionsTab(): React.JSX.Element {
           {ADVANCED.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
         </select>
 
-        {advanced && studyEmpty && <p className={styles.hint}>Add elements, dimensions or collections first.</p>}
+        {advanced && studyEmpty && <p className={styles.hint}>Add elements, qualities or collections first.</p>}
 
         {advanced && !studyEmpty && (
           <Result text={advanced.summary} label={advanced.label} applied={advancedChoice.applied} destructive onApply={applyAdvanced} />

@@ -10,7 +10,7 @@ The static home page of the browser version, published at
   `/chora/quick-start.html`. The app's Info menu links here.
 - `images/`: the quick start's screenshots (`step-1`, `step-2`, `step-optional`,
   `step-3`, `step-4`, WebP at 2×). Taken from the browser version: a new study
-  with six vegetables, two dimensions and three collections, names shown in the
+  with six vegetables, two qualities and three collections, names shown in the
   strip, each panel's divider raised. Steps 1 to 3 in a 760px-wide window, step 4
   at 960×680 with one Cartesian map and its sidebar. The button to click is
   circled in red. Retake one when its screen changes.

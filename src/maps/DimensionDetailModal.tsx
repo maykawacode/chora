@@ -88,7 +88,7 @@ export function DimensionDetailModal({ dimensionId, onClose }: Props): React.JSX
         />
 
         <div className={styles.footer}>
-          <ForwardActionButton label="Apply dimension changes" onClick={handleApply} />
+          <ForwardActionButton label="Apply quality changes" onClick={handleApply} />
         </div>
     </ModalShell>
   )

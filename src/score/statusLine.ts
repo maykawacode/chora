@@ -37,9 +37,9 @@ export const STATUS_MESSAGES = {
   },
 
   dimensions: {
-    empty: 'Add a dimension to begin. Select the "..." to pull up a library of suggestions.',
-    noSelection: 'Select a dimension to edit.',
-    selected: 'Edit the selected dimension in the detail panel.'
+    empty: 'Add a quality to begin. Select the "..." to pull up a library of suggestions.',
+    noSelection: 'Select a quality to edit.',
+    selected: 'Edit the selected quality in the detail panel.'
   },
 
   collections: {
@@ -50,9 +50,9 @@ export const STATUS_MESSAGES = {
 
   assess: {
     noElements: '[WARNING] You need at least one element before assessing. Create it in the elements panel.',
-    noDimensions: '[WARNING] You need at least one dimension before assessing. Create it in the dimensions panel.',
+    noDimensions: '[WARNING] You need at least one quality before assessing. Create it in the qualities panel.',
     noElementSelection: 'Choose an element to assess.',
-    noDimensionSelection: 'Choose a dimension for the selected element.',
+    noDimensionSelection: 'Choose a quality for the selected element.',
     ready: 'Move the score indicator, or use the arrow keys.'
   },
 

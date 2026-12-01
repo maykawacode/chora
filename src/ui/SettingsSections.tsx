@@ -45,19 +45,19 @@ const SETTINGS: SettingsSection[] = [
   {
     id: 'data', title: 'Data',
     settings: [
-      { kind: 'check', key: 'confirmDeleteData', label: 'Confirm before deleting any data (elements, dimensions, collections)' }
+      { kind: 'check', key: 'confirmDeleteData', label: 'Confirm before deleting any data (elements, qualities, collections)' }
     ]
   },
   {
     id: 'labels', title: 'Map Labels & Marks',
     settings: [
       { kind: 'size', key: 'elementLabelSize', label: 'Element labels', min: 8, max: 24 },
-      { kind: 'size', key: 'dimensionLabelSize', label: 'Dimension labels', min: 8, max: 24 },
+      { kind: 'size', key: 'dimensionLabelSize', label: 'Quality labels', min: 8, max: 24 },
       { kind: 'size', key: 'dotDefaultSize', label: 'Default mark radius', min: 3, max: 16 }
     ]
   },
   {
-    id: 'dimension-color', title: 'Dimension-to-color Gradient',
+    id: 'dimension-color', title: 'Quality-to-color Gradient',
     settings: [
       { kind: 'color', key: 'dimColorLow', label: 'Low end' },
       { kind: 'color', key: 'dimColorHigh', label: 'High end' }

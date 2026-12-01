@@ -21,7 +21,7 @@ beforeAll(installDomStubs)
 afterEach(cleanup)
 
 describe('Settings sections', () => {
-  const sections = ['New Maps', 'Elements', 'Data', 'Map Labels & Marks', 'Dimension-to-color Gradient']
+  const sections = ['New Maps', 'Elements', 'Data', 'Map Labels & Marks', 'Quality-to-color Gradient']
   const titles = (): (string | null)[] => screen.getAllByRole('heading').map(h => h.textContent)
 
   it('shows the browser settings sections', () => {

@@ -318,7 +318,7 @@ describe('Semantic map pointer', () => {
   it('opens the dimension picker from an axis, which replaces and flips that axis', () => {
     const surface = renderMap()
     fireEvent.click(surface, at(pos('e', 0.9)[0], pos('e', 0.9)[1] + 4))
-    expect(screen.getByRole('dialog', { name: 'Dimension options' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Quality options' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Flip poles' }))
     expect((state().maps[0] as SemanticMapConfig).flippedDimensionIds).toEqual(['e'])
 

@@ -102,7 +102,7 @@ export function drawSemantic(
 
   if (axes.length === 0) {
     // Placeholder when no dimensions are selected
-    drawNotice(ctx, 'No dimensions selected.', W / 2, H / 2)
+    drawNotice(ctx, 'No qualities selected.', W / 2, H / 2)
     return
   }
 

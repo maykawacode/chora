@@ -115,7 +115,7 @@ describe('Dimensions and Collections lists', () => {
   it('steps with the arrow keys and deletes after confirming', () => {
     usePrefsStore.getState().setPrefs({ ...DEFAULT_PREFERENCES, confirmDeleteData: true })
     render(<DimensionsTab onOpenStarterPicker={() => {}} />)
-    const list = screen.getByRole('list', { name: 'Dimensions' })
+    const list = screen.getByRole('list', { name: 'Qualities' })
     fireEvent.keyDown(list, { key: 'ArrowUp' })
     expect(useAppStore.getState().selectedDimensionId).toBe('d')
     fireEvent.keyDown(list, { key: 'ArrowDown' })
@@ -277,7 +277,7 @@ describe('Conversions', () => {
   it('sets weights from dimension scores, with the high end on either pole', () => {
     render(<ConversionsTab />)
     choose('Source', 'dim-scores')
-    choose('Source dimension', 'd')
+    choose('Source quality', 'd')
     choose('Destination', 'el-weight')
     fireEvent.click(screen.getByRole('button', { name: 'Soft' }))
     fireEvent.click(screen.getByRole('button', { name: 'Apply Conversion' }))
@@ -308,13 +308,13 @@ describe('Every conversion', () => {
 
   it('dimension scores → element weight', () => {
     render(<ConversionsTab />)
-    choose('Source', 'dim-scores'); choose('Source dimension', 'd'); choose('Destination', 'el-weight'); apply()
+    choose('Source', 'dim-scores'); choose('Source quality', 'd'); choose('Destination', 'el-weight'); apply()
     expect(els().map(e => e.weight)).toEqual([1, 100])
   })
 
   it('dimension scores → element colour, between the chosen colours', () => {
     const { container } = render(<ConversionsTab />)
-    choose('Source', 'dim-scores'); choose('Source dimension', 'd'); choose('Destination', 'el-color')
+    choose('Source', 'dim-scores'); choose('Source quality', 'd'); choose('Destination', 'el-color')
     const [low, high] = container.querySelectorAll('input[type=color]')
     fireEvent.change(low, { target: { value: '#000000' } })
     fireEvent.change(high, { target: { value: '#ffffff' } })
@@ -324,14 +324,14 @@ describe('Every conversion', () => {
 
   it('dimension scores → another dimension, scored elements only', () => {
     render(<ConversionsTab />)
-    choose('Source', 'dim-scores'); choose('Source dimension', 'd'); choose('Destination', 'dim-scores')
-    choose('Destination dimension', 'e'); apply()
+    choose('Source', 'dim-scores'); choose('Source quality', 'd'); choose('Destination', 'dim-scores')
+    choose('Destination quality', 'e'); apply()
     expect(scores()).toEqual({ a: { d: 0, e: 0 }, b: { d: 1, e: 1 } })
   })
 
   it('element weight → dimension scores across the weight range', () => {
     render(<ConversionsTab />)
-    choose('Source', 'el-weight'); choose('Destination', 'dim-scores'); choose('Destination dimension', 'e'); apply()
+    choose('Source', 'el-weight'); choose('Destination', 'dim-scores'); choose('Destination quality', 'e'); apply()
     expect(scores().a.e).toBe(0)
     expect(scores().b.e).toBe(1)
   })
@@ -362,7 +362,7 @@ describe('Every conversion', () => {
 
   it('spreads a dimension to fill the range', () => {
     render(<ConversionsTab />)
-    choose('Dimension to spread', 'd')
+    choose('Quality to spread', 'd')
     fireEvent.click(screen.getByRole('button', { name: 'Apply Spread' }))
     expect(scores().a.d).toBeCloseTo(0.05)
     expect(scores().b.d).toBeCloseTo(0.95)
@@ -371,7 +371,7 @@ describe('Every conversion', () => {
   it('randomizes one dimension after confirming the overwrite', () => {
     render(<ConversionsTab />)
     choose('Randomize for', 'dimensions')
-    choose('Dimension to randomize', 'd')
+    choose('Quality to randomize', 'd')
     choose('Attribute to randomize', 'scores')
     fireEvent.click(screen.getByRole('button', { name: 'Overwrite & Randomize' }))
     fireEvent.click(screen.getByRole('button', { name: 'Randomize' }))
@@ -398,7 +398,7 @@ describe('Every conversion', () => {
     expect(offered('collections')).toEqual(['', 'colors', 'members'])
     // A dimension is chosen first, then what to randomize on it.
     expect(offered('dimensions')).toEqual([''])
-    choose('Dimension to randomize', 'd')
+    choose('Quality to randomize', 'd')
     expect([...screen.getByRole('combobox', { name: 'Attribute to randomize' }).querySelectorAll('option')].map(o => o.value))
       .toEqual(['', 'scores', 'weight'])
   })

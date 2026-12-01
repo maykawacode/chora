@@ -6,8 +6,8 @@
 //   ##SESSION        — name, definition, and notes for the analysis
 //   ##ELEMENTS       — name, definition, color, weight, shape, collections
 //   ##COLLECTIONS    — name, definition and color per collection
-//   ##DIMENSIONS     — label, poles, definition, weight per dimension
-//   ##DIMENSION_SCORES — element × dimension score matrix (0–1)
+//   ##QUALITIES      — label, poles, definition, weight per quality
+//   ##QUALITY_SCORES — element × quality score matrix (0–1)
 //
 // Membership is a Collections column on ##ELEMENTS rather than a matrix of its
 // own. It is binary and lives on the element, so a row of 0s and 1s would say
@@ -115,14 +115,14 @@ export function exportSpreadsheet(state: AppState): string {
     ...collections.map(c => `${collectionName(c.name)}\t${cell(c.definition)}\t${cell(c.color)}`)
   ].join('\n'))
 
-  // ── ##DIMENSIONS ───────────────────────────────────────────────────────────
+  // ── ##QUALITIES ────────────────────────────────────────────────────────────
   sections.push([
-    '##DIMENSIONS',
+    '##QUALITIES',
     'Label\tPole A\tPole B\tDefinition\tWeight',
     ...dimensions.map(d => `${cell(d.label)}\t${cell(d.poleA)}\t${cell(d.poleB)}\t${cell(d.definition)}\t${d.weight}`)
   ].join('\n'))
 
-  // ── ##DIMENSION_SCORES ─────────────────────────────────────────────────────
+  // ── ##QUALITY_SCORES ───────────────────────────────────────────────────────
   {
     const header = ['', ...dimensions.map(d => cell(d.label))].join('\t')
     const rows = elements.map(el => {
@@ -133,7 +133,7 @@ export function exportSpreadsheet(state: AppState): string {
       }
       return cells.join('\t')
     })
-    sections.push(['##DIMENSION_SCORES', header, ...rows].join('\n'))
+    sections.push(['##QUALITY_SCORES', header, ...rows].join('\n'))
   }
 
   return sections.join('\n\n')

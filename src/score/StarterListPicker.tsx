@@ -60,7 +60,7 @@ export function StarterListPicker({ onClose }: Props): React.JSX.Element {
 
   return (
     <ModalShell overlayClassName={styles.overlay} dialogClassName={styles.dialog} onClose={onClose}>
-        <h2 className={styles.title}>Dimension Starter Lists</h2>
+        <h2 className={styles.title}>Starter Qualities</h2>
 
         <div className={styles.body}>
           {/* ── Category filter sidebar ── */}
@@ -101,13 +101,13 @@ export function StarterListPicker({ onClose }: Props): React.JSX.Element {
         <div className={styles.footer}>
           <span className={styles.hint}>
             {toAdd > 0
-              ? `${toAdd} dimension${toAdd !== 1 ? 's' : ''} to add`
+              ? `${toAdd} ${toAdd === 1 ? 'quality' : 'qualities'} to add`
               : existingLabels.size > 0
-                ? 'Select dimensions to add'
-                : 'Select dimensions'}
+                ? 'Select qualities to add'
+                : 'Select qualities'}
           </span>
           <ForwardActionButton
-            label={toAdd > 0 ? `Add ${toAdd} dimensions` : 'Add dimensions'}
+            label={toAdd > 0 ? `Add ${toAdd} ${toAdd === 1 ? 'quality' : 'qualities'}` : 'Add qualities'}
             disabled={toAdd === 0}
             onClick={handleAdd}
           />

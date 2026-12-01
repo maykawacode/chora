@@ -22,24 +22,24 @@ export const MAP_TYPES: readonly MapTypeInfo[] = [
   {
     type: 'cartesian',
     label: 'Cartesian Map',
-    description: 'Places elements on two dimensions at right angles. Collections can be drawn as regions.',
+    description: 'Places elements on two qualities at right angles. Collections can be drawn as regions.',
     menuAction: 'create-cartesian',
     dimensions: 'pair',
     picker: {
-      title: 'Choose Dimensions',
-      hint: () => 'Select two dimensions for the map axes.',
+      title: 'Choose Qualities',
+      hint: () => 'Select two qualities for the map axes.',
       action: 'Draw map'
     }
   },
   {
     type: 'semantic',
     label: 'Semantic Map',
-    description: 'Compares elements across many dimensions as lines over stacked axes.',
+    description: 'Compares elements across many qualities as lines over stacked axes.',
     menuAction: 'create-semantic',
     dimensions: 'several',
     picker: {
       title: 'Create Semantic Map',
-      hint: n => `Select dimensions to include (${n} element${n !== 1 ? 's' : ''}).`,
+      hint: n => `Select qualities to include (${n} element${n !== 1 ? 's' : ''}).`,
       action: 'Draw semantic map'
     }
   }

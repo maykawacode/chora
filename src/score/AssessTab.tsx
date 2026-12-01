@@ -268,14 +268,14 @@ export function AssessTab(): React.JSX.Element {
           </div>
         ) : dimensions.length === 0 ? (
           <div className={styles.guidance}>
-            <span>Add a dimension before scoring.</span>
+            <span>Add a quality before scoring.</span>
           </div>
         ) : isMultiSelection ? (
-          <p className={styles.multiScoreMessage}>Select one element to change dimension scores.</p>
+          <p className={styles.multiScoreMessage}>Select one element to change quality scores.</p>
         ) : !selectedEl ? (
           <EmptyScoreSlider poleA={selectedDim?.poleA} poleB={selectedDim?.poleB} />
         ) : !selectedDim ? (
-          <p className={styles.empty}>Choose a dimension below to score {selectedEl.name || 'this element'}.</p>
+          <p className={styles.empty}>Choose a quality below to score {selectedEl.name || 'this element'}.</p>
         ) : (
           <ScoreSlider
             elementName={selectedEl.name || 'Untitled element'}
@@ -308,13 +308,13 @@ export function AssessTab(): React.JSX.Element {
                 const inGroup = groupSet.has(element.id)
                 const status = scoreStatus(element, dimensions, scoreMap, selectedDimId)
                 const statusLabel = status === '●'
-                  ? 'All dimensions scored'
+                  ? 'All qualities scored'
                   : status === '◇'
-                    ? 'Selected dimension scored'
+                    ? 'Selected quality scored'
                     : dimensions.length === 0
-                      ? 'No dimensions to score'
+                      ? 'No qualities to score'
                       : selectedDimId
-                        ? 'Selected dimension not scored'
+                        ? 'Selected quality not scored'
                         : 'Not fully scored'
                 return (
                   <AssessElementRow
@@ -345,10 +345,10 @@ export function AssessTab(): React.JSX.Element {
             className={`${styles.section} ${styles.dimensionsSection}`}
             style={rail.leftPaneStyle}
           >
-            <h3 className={styles.sectionTitle}>Dimensions</h3>
+            <h3 className={styles.sectionTitle}>Qualities</h3>
             {dimensions.length === 0 ? (
               <div className={styles.guidance}>
-                <span>No dimensions defined yet.</span>
+                <span>No qualities defined yet.</span>
               </div>
             ) : (
               <ul
@@ -356,7 +356,7 @@ export function AssessTab(): React.JSX.Element {
                 tabIndex={isMultiSelection ? -1 : 0}
                 onKeyDown={handleDimensionListKey}
                 role="listbox"
-                aria-label="Dimensions to score"
+                aria-label="Qualities to score"
                 aria-disabled={isMultiSelection}
                 aria-activedescendant={selectedDim
                   ? `assess-dimension-${dimensions.findIndex(dimension => dimension.id === selectedDim.id)}`
@@ -387,7 +387,7 @@ export function AssessTab(): React.JSX.Element {
                       <span className={styles.indicator} title={completionLabel} aria-label={completionLabel}>
                         {status}
                       </span>
-                      <span className={styles.rowName} title={dimension.label}>{dimension.label || 'Untitled dimension'}</span>
+                      <span className={styles.rowName} title={dimension.label}>{dimension.label || 'Untitled quality'}</span>
                     </li>
                   )
                 })}

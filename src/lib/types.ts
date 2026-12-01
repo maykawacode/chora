@@ -181,7 +181,7 @@ export type Tab = typeof TABS[number]
 export const TAB_NAMES: Record<Tab, string> = {
   notes:       'Notes',
   elements:    'Elements',
-  dimensions:  'Dimensions',
+  dimensions:  'Qualities',
   collections: 'Collections',
   scores:      'Assess',
   conversions: 'Conversions'

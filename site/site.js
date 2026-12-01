@@ -130,8 +130,8 @@ function makeScene(svg) {
     return { g, label: txt(g, PX + 30, elY(i), '', { 'font-size': 11.5 }) }
   })
 
-  // Dimensions: two pairs of opposites.
-  const gDim = view('dims', 'Dimensions')
+  // Qualities: two pairs of opposites.
+  const gDim = view('dims', 'Qualities')
   const dimRows = DIMS.map(([name, a, b], j) => {
     const y = PY + 40 + j * 50
     const g = node('g', {}, gDim)
@@ -149,7 +149,7 @@ function makeScene(svg) {
   const poleB = txt(gAs, tX(1), PY + 80, '', { 'font-size': 10, fill: C.text2, 'text-anchor': 'end' })
   node('line', { x1: PX + 6, y1: PY + 92, x2: PX + PW - 6, y2: PY + 92, stroke: C.line }, gAs)
   txt(gAs, PX + 14, PY + 110, 'Elements', { 'font-size': 10, 'font-weight': 600, fill: C.text2 })
-  txt(gAs, PX + 148, PY + 110, 'Dimensions', { 'font-size': 10, 'font-weight': 600, fill: C.text2 })
+  txt(gAs, PX + 148, PY + 110, 'Qualities', { 'font-size': 10, 'font-weight': 600, fill: C.text2 })
   const asSel = node('rect', { x: PX + 6, y: 0, width: 130, height: 19, rx: 3, fill: C.yellow, opacity: 0 }, gAs)
   const dimSel = node('rect', { x: PX + 142, y: 0, width: PW - 148, height: 19, rx: 3, fill: C.glass }, gAs)
   const asRows = ELS.map((e, i) => ({
@@ -178,7 +178,7 @@ function makeScene(svg) {
   const pk = { x: (MX + W) / 2 - 100, y: 120, w: 200, h: 134 }
   const picker = node('g', {}, svg)
   node('rect', { x: pk.x, y: pk.y, width: pk.w, height: pk.h, rx: 8, fill: C.white, stroke: C.line }, picker)
-  txt(picker, pk.x + 14, pk.y + 24, 'Choose two dimensions', { 'font-weight': 600, fill: C.text2 })
+  txt(picker, pk.x + 14, pk.y + 24, 'Choose two qualities', { 'font-weight': 600, fill: C.text2 })
   const pickBoxes = DIMS.map(([name], j) => {
     const y = pk.y + 48 + j * 24
     node('rect', { x: pk.x + 14, y: y - 9, width: 11, height: 11, rx: 2, fill: C.white, stroke: C.control }, picker)

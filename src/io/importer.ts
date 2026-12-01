@@ -199,10 +199,11 @@ function parseFullSpreadsheet(text: string): ImportResult {
     }))
   }
 
-  // ── Dimensions ─────────────────────────────────────────────────────────────
+  // ── Qualities ──────────────────────────────────────────────────────────────
+  // ##DIMENSIONS is the earlier name for this section; both remain accepted.
   const dimensionsByName = new Map<string, Dimension>()
 
-  const dimensionTable = table(sections['DIMENSIONS'] ?? [], 'label')
+  const dimensionTable = table(sections['QUALITIES'] ?? sections['DIMENSIONS'] ?? [], 'label')
   for (const row of dimensionTable.rows) {
     const label = dimensionTable.key(row)
     if (!label) continue
@@ -278,14 +279,14 @@ function parseFullSpreadsheet(text: string): ImportResult {
       })
   }
 
-  // ── Dimension scores ───────────────────────────────────────────────────────
-  // When ##DIMENSIONS was present, columns are matched to dimensions by position
-  // (N→N). Column headers are treated as human-readable labels only, so the user
-  // can use short names in the score matrix without breaking the import.
-  // When ##DIMENSIONS was absent, fall back to name-based find-or-create.
+  // ── Quality scores ─────────────────────────────────────────────────────────
+  // When ##QUALITIES (or legacy ##DIMENSIONS) was present, columns are matched
+  // by position (N→N). Column headers are treated as human-readable labels
+  // only, so the user can use short names in the score matrix without breaking
+  // the import. When absent, fall back to name-based find-or-create.
   const dimList = [...dimensionsByName.values()]
-  const dimPositional = sections['DIMENSIONS'] !== undefined
-  readMatrix<Dimension>(sections['DIMENSION_SCORES'] ?? [], 'Dimension scores',
+  const dimPositional = sections['QUALITIES'] !== undefined || sections['DIMENSIONS'] !== undefined
+  readMatrix<Dimension>(sections['QUALITY_SCORES'] ?? sections['DIMENSION_SCORES'] ?? [], 'Quality scores',
     headers => headers.map((header, i) => {
       if (!header) return null
       if (dimPositional) return dimList[i] ?? null
@@ -316,13 +317,13 @@ function parseSimpleSpreadsheet(text: string): ImportResult {
   const rows = splitLines(text).map(l => l.split(sep))
 
   const headerIdx = rows.findIndex(r => r.filter(c => c.trim()).length > 1)
-  if (headerIdx === -1) throw new Error('No header row found. The first row should contain dimension names.')
+  if (headerIdx === -1) throw new Error('No header row found. The first row should contain quality names.')
 
   const hasDefinition  = rows[headerIdx][1]?.trim().toLowerCase() === 'definition'
   const scoreStartCol  = hasDefinition ? 2 : 1
 
   const dimLabels = rows[headerIdx].slice(scoreStartCol).map(h => h.trim()).filter(h => h !== '')
-  if (dimLabels.length === 0) throw new Error('No dimension names found in the header row.')
+  if (dimLabels.length === 0) throw new Error('No quality names found in the header row.')
 
   const warnings: string[] = []
   const elementNames:        string[] = []

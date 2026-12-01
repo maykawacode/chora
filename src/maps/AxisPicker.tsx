@@ -50,7 +50,7 @@ export function AxisPicker({ title, currentId, isFlipped, dimensions, onPick, on
             className={`${styles.axisPickerItem} ${dim.id === currentId ? styles.axisPickerSelected : ''}`}
             onClick={(e) => { e.stopPropagation(); onPick(dim.id) }}
           >
-            {dim.label || `Dimension ${i + 1}`}
+            {dim.label || `Quality ${i + 1}`}
           </li>
         ))}
       </ul>

@@ -86,7 +86,7 @@ export function semanticAdapter(
 export function semanticAxisControl(config: SemanticMapConfig, axis: AxisHit): AxisControl {
   const { flippedDimensionIds: flipped } = config
   return {
-    title: 'Dimension',
+    title: 'Quality',
     currentId: axis.dimensionId,
     isFlipped: flipped.includes(axis.dimensionId),
     // The replaced dimension's flip goes with it.

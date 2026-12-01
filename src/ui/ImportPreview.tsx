@@ -40,7 +40,7 @@ export function ImportPreview({ fileName, result, onConfirm, onCancel }: Props):
             </div>
           )}
           <div className={styles.summaryRow}>
-            <span className={styles.summaryLabel}>Dimensions</span>
+            <span className={styles.summaryLabel}>Qualities</span>
             <span className={styles.summaryValue}>{dimensions.length}</span>
           </div>
           <div className={styles.summaryRow}>

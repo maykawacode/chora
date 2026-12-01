@@ -1,12 +1,12 @@
 # Chora: spatial reasoning for qualitative data
 
 Chora is a browser-based tool for exploring small, multidimensional datasets
-through direct manipulation. Score elements against bipolar dimensions, group
+through direct manipulation. Score elements against paired qualities, group
 them into Collections, and explore the results through live-linked cartesian
 and parallel-coordinate maps.
 
 The method is informed by repertory-grid practice, but Chora is designed as a
-looser workspace for qualitative reasoning: the dimensions, scores, labels,
+looser workspace for qualitative reasoning: the qualities, scores, labels,
 and groupings can all evolve while you work. Chora runs entirely in your
 browser and sends nothing to a server.
 

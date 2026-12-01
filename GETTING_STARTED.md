@@ -43,9 +43,9 @@ relationships for you. It is a way to exercise your own judgment.
 idea, option, image, or case. Each element can have a name, definition, color,
 shape, and weight.
 
-### Dimensions
+### Qualities
 
-**Dimensions** are paired qualities used to compare every element. A dimension
+**Qualities** are paired contrasts used to compare every element. A quality
 has two opposing poles, such as:
 
 - Quiet ↔ Lively
@@ -57,7 +57,7 @@ Choose poles that make sense for the question you are exploring.
 
 ### Scores
 
-A **score** places an element between the two poles of a dimension. A score near
+A **score** places an element between the two poles of a quality. A score near
 0 sits toward the first pole; a score near 1 sits toward the second. Scores can
 be revised whenever your view changes.
 
@@ -69,13 +69,13 @@ theme, type, status, or any other grouping useful to your analysis.
 
 ### Also in a study
 
-- **Conversions** turn a Dimension into weights or colors, and back.
+- **Conversions** turn a Quality into weights or colors, and back.
 - **Notes** say what the study is for, and keep a running log of what you
   decide and why.
 
 ## The basic Chora sequence
 
-**Elements → Dimensions → Collections → Assess → Maps**
+**Elements → Qualities → Collections → Assess → Maps**
 
 1. Define what you are comparing.
 2. Define the questions or contrasts you will use to compare it.
@@ -83,7 +83,7 @@ theme, type, status, or any other grouping useful to your analysis.
 4. Record scores and Collection membership in Assess.
 5. Open maps to compare the relationships among the Elements.
 
-Return to any step as your understanding changes. You can rename a Dimension,
+Return to any step as your understanding changes. You can rename a Quality,
 revise a score, or change a Collection at any time.
 
 Before you start, it helps to say what the study is for, in Notes. Each icon in
@@ -106,7 +106,7 @@ Both read and write the same `.chora` study files.)*
 ### 1. Open the example
 
 On the start page, choose **Explore example study**. Chora opens "Vegetables —
-Example Comparison", a dataset containing 20 Elements, six Dimensions, six
+Example Comparison", a dataset containing 20 Elements, six Qualities, six
 Collections, two prepared Cartesian maps and one Semantic map.
 
 The example opens as an unsaved working copy. You can freely change it without
@@ -119,7 +119,7 @@ strip.
 
 - **Notes** holds the study's intent and running notes.
 - **Elements** lists the vegetables and their visual properties.
-- **Dimensions** shows paired qualities such as mild and pungent.
+- **Qualities** shows paired scales such as mild and pungent.
 - **Collections** shows the named groups and how many Elements each contains.
 - **Assess** is where you score the selected Element and change its Collection
   membership.
@@ -132,10 +132,10 @@ Click an item in a list to inspect or edit its details below it.
 
 The example includes both kinds of map:
 
-- A **Cartesian map** uses two Dimensions as its horizontal and vertical axes.
+- A **Cartesian map** uses two Qualities as its horizontal and vertical axes.
   Elements with similar scores appear near one another. Selected Collections
   can be shown as overlapping regions.
-- A **Semantic map** shows each Element as a profile across several Dimensions.
+- A **Semantic map** shows each Element as a profile across several Qualities.
   Lines that follow similar paths have similar profiles; sharp divergences help
   reveal contrasts.
 
@@ -158,11 +158,11 @@ and press Return. Add the things you want to compare. Select an Element to edit
 its name, definition, color, shape, or weight. You can add elements at any time,
 even after other steps.
 
-### 2. Add Dimensions
+### 2. Add Qualities
 
-Open Dimensions, enter a paired label such as `Quiet–Lively`, and press Return.
-Select the new Dimension to refine Pole A, Pole B, its definition, or its
-weight. The **…** control beside the new-Dimension field opens starter choices.
+Open Qualities, enter a paired label such as `Quiet–Lively`, and press Return.
+Select the new Quality to refine Pole A, Pole B, its definition, or its
+weight. The **…** control beside the new-Quality field opens starter choices.
 
 After scoring a few Elements, revise any poles that feel vague or misleading. You can do this later as well.
 
@@ -175,20 +175,20 @@ definition, and color.
 ### 4. Assess the Elements
 
 Open Assess and choose an Element. Move the sliders to place it between each
-Dimension's poles, then set its Collection membership. Repeat for the rest of
+Quality's poles, then set its Collection membership. Repeat for the rest of
 the set.
 
 ### 5. Draw maps
 
 Use the **Maps** menu:
 
-- **New Cartesian Map…** asks you to select exactly two Dimensions. The first
+- **New Cartesian Map…** asks you to select exactly two Qualities. The first
   becomes X and the second becomes Y.
 - **New Semantic Map…** compares each Element's scores across two or more
-  Dimensions.
+  Qualities.
 
 Create any number of additional maps to compare other pairs or groups of
-Dimensions.
+Qualities.
 
 ## Working directly with maps
 
@@ -212,7 +212,7 @@ same panel can export the current map as SVG for use in other apps.
 - Shift-click selects a continuous range.
 - Command-click (or Ctrl-click) adds or removes individual Elements from the selection.
 - Command-D (or Ctrl-D) duplicates the selected Element.
-- Delete removes the selected Element, Dimension, or Collection.
+- Delete removes the selected Element, Quality, or Collection.
 
 ## Files, imports, and exports
 

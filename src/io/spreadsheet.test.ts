@@ -327,15 +327,54 @@ describe('A malformed score map still exports', () => {
 })
 
 describe('Score-matrix headers are read like any other text', () => {
-  it('restores an escaped dimension name when the file has no ##DIMENSIONS', () => {
-    // Without that section the header names the dimension rather than merely
+  it('restores an escaped quality name when the file has no ##QUALITIES', () => {
+    // Without that section the header names the quality rather than merely
     // labelling a column matched by position, so it has to be unescaped too.
     const tsv = [
-      '##DIMENSION_SCORES',
+      '##QUALITY_SCORES',
       "\t'=Rate\tPlain",
       'Item\t0.5\t0.25'
     ].join('\n')
     const result = parseSpreadsheet(tsv)
     expect(result.dimensions.map(d => d.label).sort()).toEqual(['=Rate', 'Plain'])
+  })
+
+  it('exports ##QUALITIES and ##QUALITY_SCORES, and still imports legacy ##DIMENSIONS sections', () => {
+    const legacy = [
+      '##ELEMENTS',
+      'Name\tDefinition\tColor\tWeight\tShape\tCollections',
+      'Alpha\t""\t#336699\t1\tcircle\t',
+      '',
+      '##DIMENSIONS',
+      'Label\tPole A\tPole B\tDefinition\tWeight',
+      'Quiet–Lively\tQuiet\tLively\t\t2',
+      '',
+      '##DIMENSION_SCORES',
+      '\tQuiet–Lively',
+      'Alpha\t0.750'
+    ].join('\n')
+    const imported = parseSpreadsheet(legacy)
+    expect(imported.dimensions[0]).toMatchObject({ label: 'Quiet–Lively', weight: 2 })
+    expect(imported.scores[imported.elements[0].id]?.[imported.dimensions[0].id]).toBe(0.75)
+
+    const exported = exportSpreadsheet({
+      ...imported,
+      maps: [],
+      filePath: null,
+      isDirty: false,
+      activeTab: 'notes',
+      selectedElementId: null,
+      selectedElementIds: [],
+      selectedDimensionId: null,
+      selectedCollectionId: null
+    } as never)
+    expect(exported).toContain('##QUALITIES\n')
+    expect(exported).toContain('##QUALITY_SCORES\n')
+    expect(exported).not.toContain('##DIMENSIONS\n')
+    expect(exported).not.toContain('##DIMENSION_SCORES\n')
+
+    const roundTripped = parseSpreadsheet(exported)
+    expect(roundTripped.dimensions[0]).toMatchObject({ label: 'Quiet–Lively', weight: 2 })
+    expect(roundTripped.scores[roundTripped.elements[0].id]?.[roundTripped.dimensions[0].id]).toBe(0.75)
   })
 })
