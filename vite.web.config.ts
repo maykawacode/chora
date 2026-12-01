@@ -4,10 +4,10 @@ import react from '@vitejs/plugin-react'
 import { contentSecurityPolicy } from './build/csp'
 import { version } from './package.json'
 
-// Browser build of Chora. Shares the renderer source with the desktop app and
-// emits a static site to dist-web/, loadable from any subpath (relative base).
+// Browser build of Chora. Emits a static site to dist-web/, loadable from any
+// subpath (relative base).
 export default defineConfig({
-  root: resolve('src/renderer/web'),
+  root: resolve('src/app'),
   base: './',
   publicDir: false,
   define: {
@@ -15,7 +15,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@renderer': resolve('src/renderer/src')
+      '@': resolve('src')
     }
   },
   build: {

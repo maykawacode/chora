@@ -1,0 +1,302 @@
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('./fonts/IBMPlexSans-Regular.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('./fonts/IBMPlexSans-Medium.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('./fonts/IBMPlexSans-SemiBold.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-interface);
+  color: var(--color-text-primary);
+  background: var(--color-surface-base);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* Text fields (Issue #13): the field surface with no edge at rest; while
+   typing, an edge in the focus colour and a soft ring. Each field's own rule
+   sets only its size and spacing, with a transparent 1px border to colour. */
+input:not([type=checkbox], [type=radio], [type=range], [type=color]):focus,
+textarea:focus,
+select:focus,
+trix-editor:focus {
+  outline: none;
+  border-color: var(--color-focus);
+  box-shadow: 0 0 0 2px var(--color-focus-ring);
+}
+
+/* Shared document-state marker used by both main and map window titles. */
+.unsavedBadge {
+  flex: none;
+  margin-left: 2px;
+  padding: 1px var(--space-two);
+  transform: translateY(-1px);
+  border: none;
+  border-radius: var(--radius-small);
+  background: var(--color-unsaved);
+  color: var(--color-text-inverse);
+  font-size: var(--font-size-meta);
+  font-weight: var(--font-weight-semibold);
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Unicode's diamond has a smaller visual box and a lower optical center than
+   the other element-shape glyphs. Keep its correction consistent anywhere the
+   editable element controls use the text symbol. */
+.elementShapeGlyph[data-shape='diamond'] {
+  display: inline-block;
+  font-size: calc(var(--font-size-title) + 3.15px);
+  line-height: 1;
+  transform: translateY(-1px);
+}
+
+/* Confirmation discs -------------------------------------------------------
+   Confirmations are deliberately distinct from task dialogs: they ask one
+   short question, state one consequence, and offer an immediate choice. The
+   circle echoes the points and clusters in Chora's maps without forcing
+   content-heavy dialogs into inefficient geometry. */
+.confirmationOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-four);
+  border-radius: inherit;
+  background: var(--color-backdrop);
+}
+
+.confirmationOverlayFixed {
+  position: fixed;
+  z-index: 200;
+}
+
+.confirmationDisc {
+  position: relative;
+  width: min(var(--size-disc), calc(100vw - 32px), calc(100vh - 32px));
+  aspect-ratio: 1;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border-control);
+  border-radius: 50%;
+  background: var(--color-surface-canvas);
+  box-shadow:
+    var(--shadow-confirmation),
+    inset 0 0 0 5px var(--color-confirmation-inset);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-ui);
+  text-align: center;
+}
+
+.modalZoomEnter {
+  transform-origin: center;
+  animation: modalZoomEnter var(--motion-duration-enter) var(--motion-ease-standard) both;
+}
+
+@keyframes modalZoomEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.modalZoomExit {
+  transform-origin: center;
+  pointer-events: none;
+  animation: modalZoomExit var(--motion-duration-enter) var(--motion-ease-standard) both;
+}
+
+@keyframes modalZoomExit {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+.confirmationCopy {
+  width: 100%;
+  padding-left: calc(33.333% - 40px);
+  padding-right: 34%;
+  text-align: left;
+}
+
+.confirmationTitle,
+.confirmationDetail {
+  overflow-wrap: anywhere;
+}
+
+.confirmationTitle {
+  margin: 0;
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-compact);
+  color: var(--color-text-primary);
+}
+
+.confirmationDetail {
+  margin: var(--space-two) 0 0;
+  font-size: var(--font-size-control);
+  line-height: var(--line-height-interface);
+  color: var(--color-text-secondary);
+}
+
+.confirmationAction {
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-confirmation);
+  color: var(--color-text-inverse);
+  cursor: pointer;
+}
+
+/* Shared hover for circular action buttons (matches StartActions.module.css):
+   the symbol and a ring clear of the circle turn selection yellow. */
+.confirmationAction:hover {
+  color: var(--color-selection-strong);
+  box-shadow:
+    0 0 0 3px var(--color-surface-canvas),
+    0 0 0 7px var(--color-selection-strong);
+}
+
+.confirmationActionLabelVisuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.forwardActionArrow {
+  display: block;
+  width: 36px;
+  height: 24px;
+  margin: 0 auto;
+}
+
+.forwardActionArrow path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Rectangular task dialogs share the disc's forward affordance at a slightly
+   smaller size so it fits naturally in conventional dialog footers. */
+.forwardActionButton {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-confirmation);
+  color: var(--color-text-inverse);
+  cursor: pointer;
+}
+
+.forwardActionButton:hover:not(:disabled) {
+  background: var(--color-confirmation-hover);
+}
+
+.forwardActionButtonDestructive {
+  background: var(--color-destructive);
+}
+
+.forwardActionButtonDestructive:hover:not(:disabled) {
+  background: var(--color-destructive-hover);
+}
+
+.forwardActionButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.forwardActionButton .forwardActionArrow {
+  width: 30px;
+  height: 20px;
+}
+
+/* Keep the circle inside unusually short windows without changing its design. */
+@media (max-height: 340px) {
+  .confirmationDisc {
+    width: min(250px, calc(100vw - 24px), calc(100vh - 24px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modalZoomEnter,
+  .modalZoomExit {
+    animation: none;
+  }
+}
