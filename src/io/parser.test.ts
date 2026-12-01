@@ -356,3 +356,66 @@ describe('Scores are constrained to finite numbers', () => {
     expect(({} as Record<string, unknown>).d1).toBeUndefined()
   })
 })
+
+describe('Session size, structure, and geometry guardrails', () => {
+  it('refuses a session file beyond the 8 MB character limit', () => {
+    expect(() => deserializeSession('x'.repeat(8_000_001))).toThrow(/too large to open/)
+  })
+
+  it('refuses top-level arrays and non-list or non-object section entries', () => {
+    expect(() => deserializeSession('[]')).toThrow(/Invalid file format/)
+    for (const field of ['elements', 'collections', 'dimensions', 'maps'] as const) {
+      expect(() => deserializeSession(JSON.stringify({ version: '5.0', [field]: {} })))
+        .toThrow(/must be a list/)
+      expect(() => deserializeSession(JSON.stringify({ version: '5.0', [field]: [null] })))
+        .toThrow(/invalid entry/)
+    }
+  })
+
+  it('sanitizes malformed sessionMeta, categories, and map ID arrays', () => {
+    const state = deserializeSession(JSON.stringify({
+      version: '5.0',
+      sessionMeta: { id: 123, name: 456, definition: null, notes: ['bad'] },
+      elements: [],
+      collections: [],
+      dimensions: [{ id: 'd1', label: 'A–B', categories: { evaluative: true, potency: 'yes', extra: true } }],
+      scores: [],
+      maps: [{
+        id: 'm1',
+        type: 'semantic',
+        shownCollectionIds: ['c1', 42, null],
+        elementIds: ['e1', {}],
+        dimensionIds: ['d1', false],
+        flippedDimensionIds: [99, 'd1']
+      }]
+    }))
+
+    expect(typeof state.sessionMeta.id).toBe('string')
+    expect(state.sessionMeta.id.length).toBeGreaterThan(0)
+    expect(state.sessionMeta).toMatchObject({ name: '', definition: '', notes: '' })
+    expect(state.dimensions[0].categories.evaluative).toBe(true)
+    expect(state.dimensions[0].categories.potency).toBe(false)
+    expect(state.dimensions[0].categories).not.toHaveProperty('extra')
+    expect(state.scores).toEqual({})
+    expect(state.maps[0]).toMatchObject({
+      shownCollectionIds: ['c1'],
+      elementIds: ['e1'],
+      dimensionIds: ['d1'],
+      flippedDimensionIds: ['d1']
+    })
+  })
+
+  it('bounds saved window geometry and falls back on non-positive or non-numeric values', () => {
+    const state = deserializeSession(JSON.stringify({
+      version: '5.0',
+      elements: [], collections: [], dimensions: [], scores: {},
+      maps: [
+        { id: 'm1', type: 'cartesian', windowX: -999_999, windowY: 999_999, windowWidth: -50, windowHeight: 50_000 },
+        { id: 'm2', type: 'cartesian', windowX: 'bad', windowY: null, windowWidth: 0, windowHeight: 20 }
+      ]
+    }))
+
+    expect(state.maps[0]).toMatchObject({ windowX: -10_000, windowY: 10_000, windowWidth: 600, windowHeight: 10_000 })
+    expect(state.maps[1]).toMatchObject({ windowX: 100, windowY: 100, windowWidth: 600, windowHeight: 100 })
+  })
+})

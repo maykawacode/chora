@@ -40,6 +40,13 @@ const FORMAT_VERSION = '5.0'
 
 const SUPPORTED_VERSIONS = ['3.0', '4.0', FORMAT_VERSION]
 
+// Matches importer.ts: far above any real qualitative study so a corrupt or
+// hostile file fails immediately with a readable message instead of hanging.
+const MAX_SESSION_CHARACTERS = 8_000_000
+const MAX_WINDOW_COORD = 10_000
+const MIN_WINDOW_EXTENT = 100
+const MAX_WINDOW_EXTENT = 10_000
+
 const COLOR_MODES: ColorMode[] = ['none', 'element', 'collection']
 
 /**
@@ -100,8 +107,8 @@ function readShownCollectionIds(
   collections: Collection[],
   wasCollectionMap: boolean
 ): string[] {
-  const saved = Array.isArray(m.shownCollectionIds) ? m.shownCollectionIds as string[]
-              : Array.isArray(m.typeIds)            ? m.typeIds            as string[]
+  const saved = Array.isArray(m.shownCollectionIds) ? readStringArray(m.shownCollectionIds)
+              : Array.isArray(m.typeIds)            ? readStringArray(m.typeIds)
               : []
   const expand = (): string[] => saved.length > 0 ? saved : collections.map(c => c.id)
 
@@ -196,29 +203,37 @@ export function serializeSession(state: AppState): string {
  * All optional fields are filled with safe defaults to handle old files.
  */
 export function deserializeSession(json: string): AppState {
-  const raw = JSON.parse(json)
+  if (json.length > MAX_SESSION_CHARACTERS) {
+    throw new Error(
+      `This file is too large to open (${Math.round(json.length / 1_000_000)} MB). ` +
+      `The limit is ${MAX_SESSION_CHARACTERS / 1_000_000} MB.`
+    )
+  }
 
-  if (!raw || typeof raw !== 'object') throw new Error('Invalid file format')
+  const raw: unknown = JSON.parse(json)
+
+  if (!isRecord(raw)) throw new Error('Invalid file format')
   const version = raw.version
-  if (!SUPPORTED_VERSIONS.includes(version)) {
-    throw new Error(`Unsupported file version: ${version}`)
+  if (typeof version !== 'string' || !SUPPORTED_VERSIONS.includes(version)) {
+    throw new Error(`Unsupported file version: ${String(version)}`)
   }
 
   // ── SessionMeta (new in 4.0) ─────────────────────────────────────────────
   // A stored Intent (definition) moves into Notes; see sessionIntent.ts.
-  const sessionMeta: SessionMeta = raw.sessionMeta
+  const rawMeta = isRecord(raw.sessionMeta) ? raw.sessionMeta : null
+  const sessionMeta: SessionMeta = rawMeta
     ? foldIntentIntoNotes({
-        id:         raw.sessionMeta.id         ?? crypto.randomUUID(),
-        name:       raw.sessionMeta.name        ?? '',
-        definition: raw.sessionMeta.definition  ?? '',
-        notes:      raw.sessionMeta.notes       ?? ''
+        id:         typeof rawMeta.id         === 'string' && rawMeta.id ? rawMeta.id : crypto.randomUUID(),
+        name:       typeof rawMeta.name       === 'string' ? rawMeta.name       : '',
+        definition: typeof rawMeta.definition === 'string' ? rawMeta.definition : '',
+        notes:      typeof rawMeta.notes      === 'string' ? rawMeta.notes      : ''
       })
     : defaultSessionMeta()
 
   // ── Collections (added in 4.0 as 'types', renamed in 5.0) ────────────────
   // Read before elements: an element's memberships are validated against this
   // list, whether they were stored on it or lifted out of the score map below.
-  const collections: Collection[] = (raw.collections ?? raw.types ?? []).map((c: Record<string, unknown>) => ({
+  const collections: Collection[] = readRecordList(raw.collections ?? raw.types, 'collections').map(c => ({
     id:         requireString(c.id, 'collection.id'),
     name:       typeof c.name       === 'string' ? c.name       : '',
     definition: typeof c.definition === 'string' ? c.definition : '',
@@ -230,7 +245,7 @@ export function deserializeSession(json: string): AppState {
   const knownCollectionIds = new Set(collections.map(c => c.id))
 
   // ── Elements ─────────────────────────────────────────────────────────────
-  const elements: Element[] = (raw.elements ?? []).map((e: Record<string, unknown>) => ({
+  const elements: Element[] = readRecordList(raw.elements, 'elements').map(e => ({
     id:         requireString(e.id, 'element.id'),
     name:       typeof e.name       === 'string' ? e.name       : '',
     // 3.0 files store 'description'; 4.0 files store 'definition'
@@ -243,15 +258,11 @@ export function deserializeSession(json: string): AppState {
     // liftMemberships below. IDs naming a collection that no longer exists are
     // dropped rather than carried as invisible cruft — nothing renders them,
     // and removeCollection prunes the same way.
-    collectionIds: Array.isArray(e.collectionIds)
-      ? (e.collectionIds as unknown[]).filter(
-          (id): id is string => typeof id === 'string' && knownCollectionIds.has(id)
-        )
-      : []
+    collectionIds: readStringArray(e.collectionIds).filter(id => knownCollectionIds.has(id))
   }))
 
   // ── Dimensions ───────────────────────────────────────────────────────────
-  const dimensions: Dimension[] = (raw.dimensions ?? []).map((d: Record<string, unknown>) => {
+  const dimensions: Dimension[] = readRecordList(raw.dimensions, 'dimensions').map(d => {
     const label = typeof d.label === 'string' ? d.label : ''
     const poles = parsePoles(label)
     return {
@@ -264,8 +275,8 @@ export function deserializeSession(json: string): AppState {
       definition: typeof d.definition === 'string' ? d.definition
                   : typeof d.description === 'string' ? d.description : '',
       weight: openWeight(d.weight, 1),
-      // categories may be missing in old files — merge with empty defaults
-      categories: { ...defaultCategories(), ...((d.categories as object) ?? {}) }
+      // categories may be missing in old files — merge only known boolean flags
+      categories: readCategories(d.categories)
     }
   })
 
@@ -274,7 +285,7 @@ export function deserializeSession(json: string): AppState {
   // 'typeprojection' was a separate map type through Phase 5. It is now a
   // cartesian map with every blob selected — see readTypeIds. Files written by
   // this version only ever contain 'cartesian' and 'semantic'.
-  const maps: MapConfig[] = (raw.maps ?? []).map((m: Record<string, unknown>) => {
+  const maps: MapConfig[] = readRecordList(raw.maps, 'maps').map(m => {
     // Settings shared by every map type, all sidebar-driven.
     const base = {
       id:           requireString(m.id, 'map.id'),
@@ -282,10 +293,10 @@ export function deserializeSession(json: string): AppState {
       marks:        readMarkMode(m),
       sizeByWeight: m.sizeByWeight !== false,
       colorMode:    readColorMode(m),
-      windowX:      typeof m.windowX      === 'number' ? m.windowX      : 100,
-      windowY:      typeof m.windowY      === 'number' ? m.windowY      : 100,
-      windowWidth:  typeof m.windowWidth  === 'number' ? m.windowWidth  : 600,
-      windowHeight: typeof m.windowHeight === 'number' ? m.windowHeight : 500
+      windowX:      readCoord(m.windowX, 100),
+      windowY:      readCoord(m.windowY, 100),
+      windowWidth:  readExtent(m.windowWidth, 600),
+      windowHeight: readExtent(m.windowHeight, 500)
     }
 
     if (m.type === 'cartesian' || m.type === 'typeprojection') {
@@ -320,13 +331,13 @@ export function deserializeSession(json: string): AppState {
         // reinterpret, and running one anyway could only invent a selection a
         // file never had. Files predating the shared field get no selection,
         // which is exactly how they used to draw.
-        shownCollectionIds:  Array.isArray(m.shownCollectionIds)  ? m.shownCollectionIds  as string[] : [],
-        elementIds:          Array.isArray(m.elementIds)          ? m.elementIds          as string[] : [],
-        dimensionIds:        Array.isArray(m.dimensionIds)        ? m.dimensionIds        as string[] : [],
-        flippedDimensionIds: Array.isArray(m.flippedDimensionIds) ? m.flippedDimensionIds as string[] : []
+        shownCollectionIds:  readStringArray(m.shownCollectionIds),
+        elementIds:          readStringArray(m.elementIds),
+        dimensionIds:        readStringArray(m.dimensionIds),
+        flippedDimensionIds: readStringArray(m.flippedDimensionIds)
       }
     }
-    throw new Error(`Unknown map type: ${m.type}`)
+    throw new Error(`Unknown map type: ${String(m.type)}`)
   })
 
   // Pre-5.0 files carry membership as scores; 5.0 files already have it on the
@@ -368,6 +379,42 @@ export function deserializeBundledExample(json: string): AppState {
 
 // ── Private helpers ───────────────────────────────────────────────────────────
 
+function isRecord(val: unknown): val is Record<string, unknown> {
+  return val !== null && typeof val === 'object' && !Array.isArray(val)
+}
+
+function readRecordList(val: unknown, field: string): Record<string, unknown>[] {
+  if (val === undefined) return []
+  if (!Array.isArray(val)) throw new Error(`Invalid file format: ${field} must be a list`)
+  for (const item of val) {
+    if (!isRecord(item)) throw new Error(`Invalid file format: ${field} contains an invalid entry`)
+  }
+  return val as Record<string, unknown>[]
+}
+
+function readStringArray(val: unknown): string[] {
+  return Array.isArray(val) ? val.filter((v): v is string => typeof v === 'string') : []
+}
+
+function readCategories(raw: unknown): Dimension['categories'] {
+  const categories = defaultCategories()
+  if (!isRecord(raw)) return categories
+  for (const key of Object.keys(categories) as (keyof Dimension['categories'])[]) {
+    if (typeof raw[key] === 'boolean') categories[key] = raw[key]
+  }
+  return categories
+}
+
+function readCoord(val: unknown, fallback: number): number {
+  if (typeof val !== 'number' || !Number.isFinite(val)) return fallback
+  return Math.max(-MAX_WINDOW_COORD, Math.min(MAX_WINDOW_COORD, val))
+}
+
+function readExtent(val: unknown, fallback: number): number {
+  if (typeof val !== 'number' || !Number.isFinite(val) || val <= 0) return fallback
+  return Math.max(MIN_WINDOW_EXTENT, Math.min(MAX_WINDOW_EXTENT, val))
+}
+
 /**
  * Reads the score map, keeping only finite numbers.
  *
@@ -385,14 +432,14 @@ export function deserializeBundledExample(json: string): AppState {
  * it back into one, and nothing legitimate is named that.
  */
 function readScores(raw: unknown): AppState['scores'] {
-  if (!raw || typeof raw !== 'object') return {}
+  if (!isRecord(raw)) return {}
 
   const scores: AppState['scores'] = {}
-  for (const [elementId, row] of Object.entries(raw as Record<string, unknown>)) {
-    if (elementId === '__proto__' || !row || typeof row !== 'object') continue
+  for (const [elementId, row] of Object.entries(raw)) {
+    if (elementId === '__proto__' || !isRecord(row)) continue
 
     const dimensionScores: Record<string, number | undefined> = {}
-    for (const [dimensionId, value] of Object.entries(row as Record<string, unknown>)) {
+    for (const [dimensionId, value] of Object.entries(row)) {
       if (dimensionId === '__proto__') continue
       if (typeof value === 'number' && Number.isFinite(value)) {
         dimensionScores[dimensionId] = value
