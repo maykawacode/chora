@@ -227,6 +227,11 @@ same panel can export the current map as SVG for use in other apps.
 
 Back up any session you need to keep while Chora remains in prerelease.
 
+Spreadsheet rows and columns use names to identify data. Give each Element,
+Quality and Collection a distinct, nonempty name within its list. Review any
+warnings in the import preview before continuing. Use a .chora file to keep
+the complete study, including maps, or to keep duplicate names.
+
 ## Data and privacy
 
 Chora is delivered as a set of static files from GitHub Pages. Loading the page

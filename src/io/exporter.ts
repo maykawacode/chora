@@ -1,7 +1,7 @@
 // ── Spreadsheet exporter ──────────────────────────────────────────────────────
 //
 // Writes the current session as a tab-separated (TSV) file using the full
-// ##SECTION format. Covers all analysis data for a lossless round-trip:
+// ##SECTION format. Uses names to match rows and columns:
 //
 //   ##SESSION        — name, definition, and notes for the analysis
 //   ##ELEMENTS       — name, definition, color, weight, shape, collections
@@ -84,6 +84,16 @@ function collectionName(s: string): string {
 
 export function exportSpreadsheet(state: Omit<Study, 'maps'>): string {
   const { sessionMeta, elements, collections, dimensions, scores } = state
+  // The sectioned format identifies rows by name. A collision would merge data.
+  for (const [kind, names] of [
+    ['element', elements.map(e => cell(e.name.trim()))],
+    ['collection', collections.map(c => collectionName(c.name.trim()))],
+    ['quality', dimensions.map(d => cell(d.label.trim()))]
+  ] as const) {
+    if (names.includes('') || new Set(names).size !== names.length) {
+      throw new Error(`Use distinct, nonempty ${kind} names to export a spreadsheet. You can still save as .chora.`)
+    }
+  }
   const sections: string[] = []
 
   // ── ##SESSION — header row then one data row ────────────────────────────────
@@ -129,7 +139,7 @@ export function exportSpreadsheet(state: Omit<Study, 'maps'>): string {
       const cells = [cell(el.name)]
       for (const dim of dimensions) {
         const v = scores[el.id]?.[dim.id]
-        cells.push(v !== undefined ? v.toFixed(3) : '')
+        cells.push(v !== undefined ? String(v) : '')
       }
       return cells.join('\t')
     })

@@ -3,7 +3,7 @@
 // Parses a TSV file into Chora session data. Supports two formats:
 //
 // FULL FORMAT (##SECTION markers) — produced by Export Spreadsheet.
-// Supports all analysis data for a lossless round-trip. Any section may be
+// Rows are identified by name and declared qualities by position. Any section may be
 // omitted or partially edited; missing fields get safe defaults. Entities
 // referenced in score sections but absent from their entity section are
 // created automatically with defaults.
@@ -29,7 +29,7 @@
 
 import type { Element, Dimension, ScoreMap, SessionMeta, Study, Collection } from '@/lib/types'
 import { ELEMENT_SHAPES, defaultSessionMeta, newCollection, newDimension, newElement, parsePoles } from '@/lib/types'
-import { MEMBERSHIP_CUTOFF } from './parser'
+import { checkSessionSize, MEMBERSHIP_CUTOFF } from './parser'
 import { COLLECTION_SEPARATOR, isFormulaEscaped } from './exporter'
 import { openWeight } from '@/lib/numericRange'
 import { DEFAULT_COLLECTION_COLOR, DEFAULT_ELEMENT_COLOR, readHexColor } from '@/lib/color'
@@ -87,23 +87,27 @@ export interface ImportResult extends Omit<Study, 'maps'> {
   warnings:    string[]
 }
 
-// A qualitative analysis is a human-scale thing: tens or hundreds of elements,
-// a handful of dimensions. These ceilings are far above any real session and
-// exist only so that a corrupt, generated, or hostile file fails immediately
-// with something a person can read, instead of hanging the window or dying
-// somewhere further in with a stack overflow.
-const MAX_IMPORT_CHARACTERS = 8_000_000
 const MAX_IMPORT_ROWS = 100_000
 
-export function parseSpreadsheet(text: string): ImportResult {
-  if (text.length > MAX_IMPORT_CHARACTERS) {
-    throw new Error(
-      `This file is too large to import (${Math.round(text.length / 1_000_000)} MB). ` +
-      `The limit is ${MAX_IMPORT_CHARACTERS / 1_000_000} MB.`
-    )
+function readScore(cell: string, location: string, warnings: string[]): number | undefined {
+  const value = Number(cell)
+  if (Number.isFinite(value) && /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(cell)) return value
+  warnings.push(`${location}: "${cell}" is not a number — skipped.`)
+}
+
+function requireUnique(names: string[], kind: string): void {
+  const seen = new Set<string>()
+  for (const name of names) {
+    if (!name) continue
+    if (seen.has(name)) throw new Error(`Duplicate ${kind} "${name}". Use distinct names before importing.`)
+    seen.add(name)
   }
+}
+
+export function parseSpreadsheet(text: string): ImportResult {
+  checkSessionSize(text, 'import')
   return text.trimStart().startsWith('##')
-    ? parseFullSpreadsheet(text)
+    ? parseFullSpreadsheet(text.trimStart())
     : parseSimpleSpreadsheet(text)
 }
 
@@ -133,8 +137,8 @@ function parseFullSpreadsheet(text: string): ImportResult {
     const hdr  = sessionRows[0].map(h => h.trim().toLowerCase())
     const data = sessionRows[1]
     const nameCol  = Math.max(0, hdr.indexOf('name'))
-    // definition lives in the first column that isn't 'name'
-    const defCol   = hdr.findIndex((h, i) => i !== nameCol && h !== '')
+    // Older spreadsheets used several headings for the purpose.
+    const defCol   = hdr.findIndex((h, i) => i !== nameCol && h !== '' && h !== 'notes')
     // named explicitly, unlike defCol's positional fallback, so adding this
     // column can't be mistaken for the definition column above
     const notesCol = hdr.indexOf('notes')
@@ -151,6 +155,7 @@ function parseFullSpreadsheet(text: string): ImportResult {
   const collectionsByName = new Map<string, Collection>()
 
   const collectionTable = table(sections['COLLECTIONS'] ?? sections['TYPES'] ?? [], 'name')
+  requireUnique(collectionTable.rows.map(collectionTable.key), 'collection')
   for (const row of collectionTable.rows) {
     const name = collectionTable.key(row)
     if (!name) continue
@@ -175,6 +180,7 @@ function parseFullSpreadsheet(text: string): ImportResult {
   const elementsByName = new Map<string, Element>()
 
   const elementTable = table(sections['ELEMENTS'] ?? [], 'name')
+  requireUnique(elementTable.rows.map(elementTable.key), 'element')
   for (const row of elementTable.rows) {
     const name = elementTable.key(row)
     if (!name) continue
@@ -186,9 +192,8 @@ function parseFullSpreadsheet(text: string): ImportResult {
       shape:      ELEMENT_SHAPES.includes(shape) ? shape : 'circle',
       collectionIds: elementTable.get(row, 'collections')
         .split(COLLECTION_SEPARATOR)
-        // Each name carries its own escaping: tc() only unescaped the start
-        // of the joined cell, not the names after the separator.
-        .map(n => unescapeFormula(n.trim()))
+        // The first name was already unescaped by table.get.
+        .map((n, i) => i === 0 ? n.trim() : unescapeFormula(n.trim()))
         .filter(n => n !== '')
         .map(n => ensureCollection(n).id)
     }))
@@ -199,6 +204,7 @@ function parseFullSpreadsheet(text: string): ImportResult {
   const dimensionsByName = new Map<string, Dimension>()
 
   const dimensionTable = table(sections['QUALITIES'] ?? sections['DIMENSIONS'] ?? [], 'label')
+  requireUnique(dimensionTable.rows.map(dimensionTable.key), 'quality')
   for (const row of dimensionTable.rows) {
     const label = dimensionTable.key(row)
     if (!label) continue
@@ -234,20 +240,23 @@ function parseFullSpreadsheet(text: string): ImportResult {
     if (rows.length < 2) return
     // Unescaped like any other text: without a declaring section these
     // headers name what they hold rather than merely labelling the columns.
-    const headers = rows[0].slice(1).map(h => unescapeFormula(h.trim()))
+    const headers = rows[0].slice(1).map(tc)
+    requireUnique(rows.slice(1).map(row => tc(row[0])), 'score row')
     const targets = columns(headers)
+    const named = targets.filter(t => t !== null)
+    if (new Set(named).size !== named.length) throw new Error(`Duplicate columns in ${section}.`)
     for (const row of rows.slice(1)) {
       const elName = tc(row[0])
       if (!elName) continue
       const el = ensureElement(elName)
       onRow(el)
-      for (let j = 0; j < headers.length; j++) {
+      for (let j = 0; j < row.length - 1; j++) {
+        const cell = row[j + 1].trim()
+        if (!cell) continue
         const target = targets[j]
-        const cell = row[j + 1]?.trim()
-        if (!target || !cell) continue
-        const v = parseFloat(cell)
-        if (isNaN(v)) warnings.push(`${section}: "${elName}" × "${headers[j]}": "${cell}" is not a number — skipped.`)
-        else apply(el, target, v)
+        if (!target) throw new Error(`${section}: no matching header for column ${j + 2}.`)
+        const value = readScore(cell, `${section}: "${elName}" × "${headers[j]}"`, warnings)
+        if (value !== undefined) apply(el, target, value)
       }
     }
   }
@@ -284,13 +293,24 @@ function parseFullSpreadsheet(text: string): ImportResult {
   readMatrix<Dimension>(sections['QUALITY_SCORES'] ?? sections['DIMENSION_SCORES'] ?? [], 'Quality scores',
     headers => headers.map((header, i) => {
       if (!header) return null
-      if (dimPositional) return dimList[i] ?? null
+      if (dimPositional) {
+        const dim = dimList[i]
+        if (dim && header !== dim.label) warnings.push(`Column "${header}" maps to "${dim.label}" by position.`)
+        return dim ?? null
+      }
       if (!dimensionsByName.has(header)) dimensionsByName.set(header, newDimension(header))
       return dimensionsByName.get(header)!
     }),
-    (el, dim, v) => { scores[el.id][dim.id] = Math.max(0, Math.min(1, v)) },
+    (el, dim, v) => {
+      if (v < 0 || v > 1) warnings.push(`${el.name} × ${dim.label}: ${v} limited to the 0–1 range.`)
+      scores[el.id][dim.id] = Math.max(0, Math.min(1, v))
+    },
     el => { scores[el.id] = scores[el.id] ?? {} })
 
+  if (!elementsByName.size && !dimensionsByName.size && !collectionsByName.size &&
+      !sessionMeta.name && !sessionMeta.notes) {
+    throw new Error('No study data found. Check the section headings and tab separators.')
+  }
   return {
     sessionMeta,
     elements:   [...elementsByName.values()],
@@ -307,100 +327,90 @@ function parseFullSpreadsheet(text: string): ImportResult {
 // Legacy layout — element rows × dimension columns, optional Definition column.
 // Scores are auto-normalized if any value exceeds 1.0.
 
+// A quoted field may contain the separator, a line break or a doubled quote.
+function simpleRows(text: string): string[][] {
+  const lines = splitLines(text)
+  const separator = lines.find(line => line.includes('\t') || line.includes(','))?.includes('\t') ? '\t' : ','
+  const rows: string[][] = []
+  let row: string[] = []
+  let field = ''
+  let quoted = false
+  for (const line of lines) {
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i]
+      if (quoted && ch === '"') {
+        if (line[i + 1] === '"') { field += '"'; i++ }
+        else quoted = false
+      } else if (!quoted && ch === separator) {
+        row.push(field.trim())
+        field = ''
+      } else if (ch === '"' && !field) quoted = true
+      else field += ch
+    }
+    if (quoted) { field += '\n'; continue }
+    row.push(field.trim())
+    rows.push(row)
+    row = []
+    field = ''
+  }
+  if (quoted) throw new Error('Unclosed quoted field in spreadsheet.')
+  return rows
+}
+
 function parseSimpleSpreadsheet(text: string): ImportResult {
-  const sep  = text.includes('\t') ? '\t' : ','
-  const rows = splitLines(text).map(l => l.split(sep))
-
-  const headerIdx = rows.findIndex(r => r.filter(c => c.trim()).length > 1)
-  if (headerIdx === -1) throw new Error('No header row found. The first row should contain quality names.')
-
-  const hasDefinition  = rows[headerIdx][1]?.trim().toLowerCase() === 'definition'
-  const scoreStartCol  = hasDefinition ? 2 : 1
-
-  const dimLabels = rows[headerIdx].slice(scoreStartCol).map(h => h.trim()).filter(h => h !== '')
-  if (dimLabels.length === 0) throw new Error('No quality names found in the header row.')
+  const rows = simpleRows(text)
+  const headerIdx = rows.findIndex(row => row.slice(1).some(Boolean))
+  if (headerIdx < 0) throw new Error('No header row found. The first row should contain quality names.')
+  const header = rows[headerIdx]
+  const start = header[1].toLowerCase() === 'definition' ? 2 : 1
+  requireUnique(header.slice(start), 'quality')
+  // Preserve the original column numbers, including gaps between qualities.
+  const columns = header.map((label, i) => i >= start && label ? newDimension(label) : null)
+  const dimensions = columns.filter(d => d !== null)
+  if (!dimensions.length) throw new Error('No quality names found in the header row.')
 
   const warnings: string[] = []
-  const elementNames:        string[] = []
-  const elementDefinitions:  string[] = []
-  const rawScores: (number | null)[][] = []
-
-  for (let i = headerIdx + 1; i < rows.length; i++) {
-    const row  = rows[i]
-    const name = row[0]?.trim()
+  const elements: Element[] = []
+  const scores: ScoreMap = {}
+  let min = Infinity
+  let max = -Infinity
+  const body = rows.slice(headerIdx + 1)
+  requireUnique(body.map(row => row[0]), 'element')
+  for (const row of body) {
+    const name = row[0]
     if (!name) continue
-
-    let definition = ''
-    if (hasDefinition) {
-      const raw = row[1]?.trim() ?? ''
-      definition = raw.startsWith('"') && raw.endsWith('"') ? raw.slice(1, -1) : raw
+    const el = newElement(name, { definition: start === 2 ? row[1] ?? '' : '' })
+    elements.push(el)
+    const values: Record<string, number> = {}
+    scores[el.id] = values
+    for (let i = start; i < row.length; i++) {
+      const cell = row[i]
+      if (!cell || cell === '-' || cell.toLowerCase() === 'na') continue
+      const dim = columns[i]
+      if (!dim) {
+        warnings.push(`"${name}": column ${i + 1} has no quality name — skipped.`)
+        continue
+      }
+      const value = readScore(cell, `"${name}" × "${dim.label}"`, warnings)
+      if (value === undefined) continue
+      values[dim.id] = value
+      min = Math.min(min, value)
+      max = Math.max(max, value)
     }
+  }
+  if (!elements.length) throw new Error('No elements found. Rows after the header should start with an element name.')
 
-    const rowScores: (number | null)[] = []
-    for (let j = 0; j < dimLabels.length; j++) {
-      const cell = row[j + scoreStartCol]?.trim() ?? ''
-      if (cell === '' || cell === '-' || cell.toLowerCase() === 'na') {
-        rowScores.push(null)
-      } else {
-        const n = parseFloat(cell)
-        if (isNaN(n)) {
-          warnings.push(`Row "${name}", column "${dimLabels[j]}": "${cell}" is not a number — skipped.`)
-          rowScores.push(null)
-        } else {
-          rowScores.push(n)
-        }
+  let scaleNote = '0–1 (used as-is)'
+  if (min < 0 || max > 1) {
+    const range = max - min
+    if (!Number.isFinite(range)) throw new Error('The score range is too large to normalize.')
+    scaleNote = `${min}–${max} (normalized to 0–1)`
+    for (const row of Object.values(scores)) {
+      for (const [id, value] of Object.entries(row)) {
+        if (value !== undefined) row[id] = range === 0 ? 0.5 : (value - min) / range
       }
     }
-    elementNames.push(name)
-    elementDefinitions.push(definition)
-    rawScores.push(rowScores)
   }
-
-  if (elementNames.length === 0) {
-    throw new Error('No elements found. Rows after the header should start with an element name.')
-  }
-
-  // Folded rather than spread. `Math.max(...values)` passes every score as a
-  // separate argument, which overflows the call stack somewhere around a
-  // hundred thousand of them — a crash that scales with the user's own data,
-  // not with anything hostile.
-  let maxVal = -Infinity
-  let minVal = Infinity
-  for (const row of rawScores) {
-    for (const value of row) {
-      if (value === null) continue
-      if (value > maxVal) maxVal = value
-      if (value < minVal) minVal = value
-    }
-  }
-  if (!Number.isFinite(maxVal)) { maxVal = 1; minVal = 0 }
-
-  let scaleNote: string
-  let normalizedScores: (number | null)[][]
-
-  if (maxVal <= 1.0 && minVal >= 0.0) {
-    scaleNote        = '0–1 (used as-is)'
-    normalizedScores = rawScores
-  } else {
-    const range  = maxVal - minVal
-    scaleNote        = `${minVal}–${maxVal} (normalized to 0–1)`
-    normalizedScores = rawScores.map(row =>
-      row.map(v => v === null ? null : (range === 0 ? 0.5 : (v - minVal) / range))
-    )
-  }
-
-  const elements = elementNames.map((name, i) => newElement(name, { definition: elementDefinitions[i] ?? '' }))
-  const dimensions = dimLabels.map(label => newDimension(label))
-
-  const scores: ScoreMap = {}
-  for (let i = 0; i < elements.length; i++) {
-    scores[elements[i].id] = {}
-    for (let j = 0; j < dimensions.length; j++) {
-      const v = normalizedScores[i]?.[j]
-      if (v !== null && v !== undefined) scores[elements[i].id][dimensions[j].id] = v
-    }
-  }
-
   return { sessionMeta: defaultSessionMeta(), elements, collections: [], dimensions, scores, scaleNote, warnings }
 }
 
@@ -410,14 +420,15 @@ function parseSimpleSpreadsheet(text: string): ImportResult {
 // Blank lines between sections are skipped. Content before the first ## is ignored.
 
 function splitSections(text: string): Record<string, string[][]> {
-  const result: Record<string, string[][]> = {}
+  const result: Record<string, string[][]> = Object.create(null)
   let currentName: string | null = null
   let currentRows: string[][] = []
 
   for (const line of splitLines(text)) {
-    if (line.startsWith('##')) {
+    if (line.startsWith('##') && !line.trimEnd().includes('\t')) {
       if (currentName !== null) result[currentName] = currentRows
       currentName = line.slice(2).trim()
+      if (Object.hasOwn(result, currentName)) throw new Error(`Duplicate section: ${currentName}.`)
       currentRows = []
     } else if (currentName !== null && line.trim() !== '') {
       currentRows.push(line.split('\t'))

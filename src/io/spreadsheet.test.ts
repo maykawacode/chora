@@ -193,7 +193,10 @@ describe('Formula escaping round-trips', () => {
       dimensions: [],
       scores: {}
     } as never
-    return parseSpreadsheet(exportSpreadsheet(state)).elements[0].name
+    const result = parseSpreadsheet(exportSpreadsheet(state))
+    expect(result.collections).toHaveLength(1)
+    expect(result.elements[0].collectionIds).toEqual([result.collections[0].id])
+    return result.elements[0].name
   }
 
   for (const name of [
@@ -203,6 +206,7 @@ describe('Formula escaping round-trips', () => {
     '@At',
     "'Tis the season",   // a legitimate leading apostrophe
     "''double",
+    "'=Literal",
     'Ordinary name'
   ]) {
     it(`survives export → import: ${JSON.stringify(name)}`, () => {
@@ -375,5 +379,47 @@ describe('Score-matrix headers are read like any other text', () => {
     const roundTripped = parseSpreadsheet(exported)
     expect(roundTripped.dimensions[0]).toMatchObject({ label: 'Quiet–Lively', weight: 2 })
     expect(roundTripped.scores[roundTripped.elements[0].id]?.[roundTripped.dimensions[0].id]).toBe(0.75)
+  })
+})
+
+describe('spreadsheet integrity', () => {
+  it('keeps original column positions across an unnamed quality', () => {
+    const r = parseSpreadsheet('Name,A,,B\nOne,0.1,0.4,0.9')
+    expect(Object.values(r.scores[r.elements[0].id])).toEqual([0.1, 0.9])
+    expect(r.warnings[0]).toMatch(/column 3/)
+  })
+
+  it('reads quoted names, quotes and multiline definitions', () => {
+    const r = parseSpreadsheet('Name,Definition,A,B\r\n"One, two","red, ""green""\nblue",0.2,0.9')
+    expect(r.elements[0]).toMatchObject({ name: 'One, two', definition: 'red, "green"\nblue' })
+    expect(Object.values(r.scores[r.elements[0].id])).toEqual([0.2, 0.9])
+    expect(() => parseSpreadsheet('Name,A\n"One,0.1')).toThrow(/Unclosed/)
+  })
+
+  it.each(['Name,A,B\nOne,0.2abc,Infinity', '##QUALITY_SCORES\n\tA\tB\nOne\t0.2abc\tInfinity'])(
+    'skips malformed numbers with warnings in %s', text => {
+      const r = parseSpreadsheet(text)
+      expect(r.scores[r.elements[0].id]).toEqual({})
+      expect(r.warnings).toHaveLength(2)
+    })
+
+  it('refuses ambiguous or empty input', () => {
+    expect(() => parseSpreadsheet('##UNKNOWN\nName\nOne')).toThrow(/No study data/)
+    expect(() => parseSpreadsheet('Name,A\nOne,0\nOne,1')).toThrow(/Duplicate element/)
+    expect(() => parseSpreadsheet('##ELEMENTS\nName\nOne\nOne')).toThrow(/Duplicate element/)
+    expect(() => parseSpreadsheet('##QUALITY_SCORES\n\tA\tA\nOne\t0\t1')).toThrow(/Duplicate/)
+    expect(() => parseSpreadsheet('##QUALITIES\nLabel\nA\n##QUALITIES\nLabel\nB')).toThrow(/Duplicate section/)
+  })
+
+  it('keeps scores at native precision and refuses duplicate export names', () => {
+    const r = parseSpreadsheet('Name,A\nOne,0.1234567\nTwo,1')
+    const back = parseSpreadsheet(exportSpreadsheet(r))
+    expect(Object.values(back.scores[back.elements[0].id])).toEqual([0.1234567])
+    r.elements[1].name = 'One'
+    expect(() => exportSpreadsheet(r)).toThrow(/distinct/)
+  })
+
+  it('distinguishes Notes from an omitted purpose', () => {
+    expect(parseSpreadsheet('##SESSION\nName\tNotes\nStudy\tHello').sessionMeta.notes).toBe('Hello')
   })
 })
