@@ -1,8 +1,8 @@
 import { create } from 'zustand'
 import { useAppStore } from '@/store/appStore'
 import { history } from '@/store/history'
-import { dispatchMenuAction } from '@/lib/menuActions'
-import { inPlaceSaving, suggestSaveName } from './fileAccess'
+import { saveDocument } from './documentWorkflows'
+import { inPlaceSaving } from './fileAccess'
 import { pseudoPath } from './files'
 
 // Naming the study's file in the browser. The name is the file name only (not
@@ -47,8 +47,7 @@ export function renameDocument(typed: string): boolean {
   const current = useAppStore.getState().filePath?.split('/').pop()
   if (fileName === current) return true
   if (inPlaceSaving) {
-    suggestSaveName(fileName)
-    dispatchMenuAction('save-as')
+    void saveDocument(true, fileName)
   } else {
     history.retarget(pseudoPath(fileName))
   }

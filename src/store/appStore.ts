@@ -319,6 +319,7 @@ export const useAppStore = create<AppStore>((set) => ({
   // Replaces the entire store state (used by file open and spreadsheet import).
   loadSession: (state, options) => set(s => ({
     ...state,
+    selectedElementIds: [],
     studyLoads: s.studyLoads + 1,
     initialSidebarMapIds: options?.openSidebars ? state.maps.map(m => m.id) : []
   })),

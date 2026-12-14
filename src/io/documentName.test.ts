@@ -1,6 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
-
-vi.mock('@/lib/menuActions', () => ({ dispatchMenuAction: vi.fn() }))
+import { describe, expect, it } from 'vitest'
 
 import { useAppStore } from '@/store/appStore'
 import { answerNamePrompt, displayName, nameUntitledDocument, toFileName, useNamePrompt } from './documentName'

@@ -42,7 +42,7 @@ function sameFrame(a: HistoryFrame, b: HistoryFrame): boolean {
   return a.filePath === b.filePath && a.session === b.session
 }
 
-function persistentSlicesChanged(state: StoreState, previous: StoreState): boolean {
+export function persistentSlicesChanged(state: StoreState, previous: StoreState): boolean {
   return state.sessionMeta !== previous.sessionMeta ||
     state.elements !== previous.elements ||
     state.collections !== previous.collections ||

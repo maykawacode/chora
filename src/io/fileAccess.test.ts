@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { chooseSaveTarget, hasHandle, openStudyWithHandle, writeToHandle } from './fileAccess'
-import { readHeldFile } from './files'
+import { chooseSaveTarget, openStudyWithHandle, writeToHandle } from './fileAccess'
 
 // Fake platform pickers on globalThis; each test installs what it needs.
 const g = globalThis as Record<string, unknown>
@@ -35,19 +34,18 @@ describe('in-place file access', () => {
   it('saves through the chosen handle, resolving only after close', async () => {
     const { handle, log } = fakeHandle('study.chora')
     g.showSaveFilePicker = vi.fn().mockResolvedValue(handle)
-    const path = (await chooseSaveTarget('Untitled.chora'))!
-    expect(path).toMatch(/study\.chora$/)
-    expect(hasHandle(path)).toBe(true)
-    await writeToHandle(path, '{}')
+    const chosen = await chooseSaveTarget('Untitled.chora')
+    expect(chosen).toBe(handle)
+    await writeToHandle(chosen!, '{}')
     expect(log).toEqual(['write:{}', 'close'])
   })
 
   it('opens a study with its handle so Save can write back to it', async () => {
     const { handle } = fakeHandle('old.mtda', { content: '{"v":1}' })
     g.showOpenFilePicker = vi.fn().mockResolvedValue([handle])
-    const path = (await openStudyWithHandle())!
-    await expect(readHeldFile(path)).resolves.toBe('{"v":1}')
-    expect(hasHandle(path)).toBe(true)
+    const opened = await openStudyWithHandle()
+    expect(opened).toBe(handle)
+    expect(await (await opened!.getFile()).text()).toBe('{"v":1}')
   })
 
   it('denied permission and close failures reject with the copy hint', async () => {
@@ -61,21 +59,8 @@ describe('in-place file access', () => {
     await expect(writeToHandle((await chooseSaveTarget('b.chora'))!, '{}')).rejects.toThrow(/Disk full.*Download a Copy/)
   })
 
-  it('a blocked picker explains itself; an unknown path cannot be written', async () => {
+  it('a blocked picker explains itself', async () => {
     g.showSaveFilePicker = vi.fn().mockRejectedValue(new DOMException('no activation', 'SecurityError'))
     await expect(chooseSaveTarget('x.chora')).rejects.toThrow(/blocked/)
-    await expect(writeToHandle('browser:/download/x.chora', '{}')).rejects.toThrow(/Save As/)
-  })
-
-  it('evicts the oldest handles so long sessions stay bounded', async () => {
-    const paths: string[] = []
-    for (let i = 0; i < 6; i++) {
-      const { handle } = fakeHandle(`study-${i}.chora`)
-      g.showSaveFilePicker = vi.fn().mockResolvedValue(handle)
-      paths.push((await chooseSaveTarget(`study-${i}.chora`))!)
-    }
-    expect(hasHandle(paths[0])).toBe(false)
-    expect(hasHandle(paths[1])).toBe(false)
-    for (const recent of paths.slice(2)) expect(hasHandle(recent)).toBe(true)
   })
 })

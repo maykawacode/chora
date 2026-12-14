@@ -193,7 +193,14 @@ export function serializeSession(state: Study): string {
     dimensions: state.dimensions,
     scores: state.scores,
     maps: state.maps
-  }, null, 2)
+  })
+}
+
+// History must still capture oversized edits so the user can undo them.
+export function checkSessionSize(json: string, action: 'open' | 'save' | 'import'): void {
+  if (json.length > MAX_SESSION_CHARACTERS) {
+    throw new Error(`This study is too large to ${action}. Reduce it to ${MAX_SESSION_CHARACTERS.toLocaleString()} characters or fewer.`)
+  }
 }
 
 /**
@@ -203,13 +210,7 @@ export function serializeSession(state: Study): string {
  * All optional fields are filled with safe defaults to handle old files.
  */
 export function deserializeSession(json: string): AppState {
-  if (json.length > MAX_SESSION_CHARACTERS) {
-    throw new Error(
-      `This file is too large to open (${Math.round(json.length / 1_000_000)} MB). ` +
-      `The limit is ${MAX_SESSION_CHARACTERS / 1_000_000} MB.`
-    )
-  }
-
+  checkSessionSize(json, 'open')
   const raw: unknown = JSON.parse(json)
 
   if (!isRecord(raw)) throw new Error('Invalid file format')

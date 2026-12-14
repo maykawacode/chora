@@ -1,12 +1,12 @@
 import { useAppStore } from '@/store/appStore'
-import { history } from '@/store/history'
+import { history, persistentSlicesChanged } from '@/store/history'
 import { exportSpreadsheet } from './exporter'
 import type { ImportResult } from './importer'
-import { deserializeBundledExample, deserializeSession, serializeSession } from './parser'
+import { checkSessionSize, deserializeBundledExample, deserializeSession, serializeSession } from './parser'
 import { downloadText } from './download'
-import { pickFile, readHeldFile } from './files'
+import { pickFile, pseudoPath } from './files'
 import {
-  chooseSaveTarget, hasHandle, inPlaceSaving, openStudyWithHandle, takeSuggestedSaveName, writeToHandle
+  chooseSaveTarget, inPlaceSaving, openStudyWithHandle, writeToHandle, type WritableHandle
 } from './fileAccess'
 
 export interface ImportPreviewData {
@@ -18,17 +18,41 @@ function showError(message: string, error: unknown): void {
   alert(`${message}:\n${error instanceof Error ? error.message : String(error)}`)
 }
 
-/** Opens a study the user picks. */
+// An undoable import can restore the preceding file. Keep its handle until
+// the next successful Open, New or Save As, never just because a picker ran.
+let target: { path: string; handle: WritableHandle } | null = null
+let reading = 0
+let writing = false
+
+function beginRead(): () => boolean {
+  const request = ++reading
+  const before = useAppStore.getState()
+  const generation = history.generation
+  return () => {
+    const now = useAppStore.getState()
+    if (request !== reading || generation !== history.generation) return false
+    if (now.filePath === before.filePath && !persistentSlicesChanged(now, before)) return true
+    alert('The study changed while reading the file. Your changes were kept. Please try again.')
+    return false
+  }
+}
+
+export function newDocument(): void {
+  history.replaceDocument(() => useAppStore.getState().resetToEmpty())
+  target = null
+}
+
 export async function openDocument(): Promise<boolean> {
-  const filePath = inPlaceSaving ? await openStudyWithHandle() : await pickFile('.chora,.mtda')
-  if (!filePath) return false
+  const current = beginRead()
   try {
-    const state = deserializeSession(await readHeldFile(filePath))
-    history.replaceDocument(() => {
-      const store = useAppStore.getState()
-      store.loadSession({ ...state, filePath, isDirty: false })
-      store.selectElements([])
-    })
+    const handle = inPlaceSaving ? await openStudyWithHandle() : null
+    const file = inPlaceSaving ? await handle?.getFile() : await pickFile('.chora,.mtda')
+    if (!file) return false
+    const state = deserializeSession(await file.text())
+    if (!current()) return false
+    const filePath = pseudoPath(file.name)
+    history.replaceDocument(() => useAppStore.getState().loadSession({ ...state, filePath }))
+    target = handle ? { path: filePath, handle } : null
     return true
   } catch (error) {
     showError('Could not open file', error)
@@ -36,16 +60,14 @@ export async function openDocument(): Promise<boolean> {
   }
 }
 
-// Bundled example loads when first asked for, keeping it out of startup.
 export async function openBundledExample(): Promise<boolean> {
+  const current = beginRead()
   try {
     const { default: json } = await import('../../resources/examples/sample-dataset.chora?raw')
     const state = deserializeBundledExample(json)
-    history.replaceUnsavedDocument(() => {
-      const store = useAppStore.getState()
-      store.loadSession(state, { openSidebars: true })
-      store.selectElements([])
-    })
+    if (!current()) return false
+    history.replaceUnsavedDocument(() => useAppStore.getState().loadSession(state, { openSidebars: true }))
+    target = null
     return true
   } catch (error) {
     showError('Could not open the bundled example', error)
@@ -53,24 +75,29 @@ export async function openBundledExample(): Promise<boolean> {
   }
 }
 
-export async function saveDocument(forceDialog: boolean): Promise<boolean> {
-  const startingGeneration = history.generation
-  let filePath = useAppStore.getState().filePath
-
+export async function saveDocument(forceDialog: boolean, suggestedName?: string): Promise<boolean> {
+  if (writing) {
+    alert('A save is already in progress. Please try again when it finishes.')
+    return false
+  }
+  writing = true
+  reading++
   try {
-    if (!filePath || forceDialog) {
-      filePath = await chooseSaveTarget(takeSuggestedSaveName(choraFileName()))
-      if (!filePath || history.generation !== startingGeneration) return false
+    const token = history.captureSave()
+    checkSessionSize(token.frame.session, 'save')
+    let next = target
+    if (forceDialog || !next || next.path !== token.frame.filePath) {
+      const handle = await chooseSaveTarget(suggestedName ?? choraFileName())
+      if (!handle || history.generation !== token.generation) return false
+      next = { path: pseudoPath(handle.name), handle }
     }
+    await writeToHandle(next.handle, token.frame.session)
 
-    if (!hasHandle(filePath)) throw new Error('This browser saves by downloading.')
-    const saveToken = history.captureSave()
-    await writeToHandle(filePath, saveToken.frame.session)
-
-    if (!history.markSaved(saveToken, filePath)) {
+    if (!history.markSaved(token, next.path)) {
       alert('The session changed before the save completed. Please save again.')
       return false
     }
+    target = next
 
     if (useAppStore.getState().isDirty) {
       alert('The session changed while it was being saved. Recent changes are still unsaved.')
@@ -80,6 +107,8 @@ export async function saveDocument(forceDialog: boolean): Promise<boolean> {
   } catch (error) {
     showError('Could not save file', error)
     return false
+  } finally {
+    writing = false
   }
 }
 
@@ -107,30 +136,42 @@ export function download(kind: 'save' | 'copy' | 'spreadsheet'): string {
   }
   const fileName = choraFileName()
   if (kind === 'copy') {
-    downloadText(fileName, serializeSession(state), 'application/json')
+    const json = serializeSession(state)
+    checkSessionSize(json, 'save')
+    downloadText(fileName, json, 'application/json')
     return fileName
   }
   const saveToken = history.captureSave()
+  checkSessionSize(saveToken.frame.session, 'save')
   downloadText(fileName, saveToken.frame.session, 'application/json')
   history.markSaved(saveToken, state.filePath ?? `browser:/download/${fileName}`)
   return fileName
 }
 
+function importedStudy({ sessionMeta, elements, collections, dimensions, scores }: ImportResult) {
+  return { sessionMeta, elements, collections, dimensions, scores, maps: [] }
+}
+
 export async function chooseSpreadsheetImport(): Promise<ImportPreviewData | null> {
-  const filePath = await pickFile('.tsv,.csv,.txt')
-  if (!filePath) return null
+  const current = beginRead()
   try {
-    // Spreadsheet import loads on first use, keeping it out of startup.
-    const [{ parseSpreadsheet }, text] = await Promise.all([
-      import('./importer'),
-      readHeldFile(filePath)
-    ])
-    return {
-      fileName: filePath.split('/').pop() ?? filePath,
-      result: parseSpreadsheet(text)
-    }
+    const file = await pickFile('.tsv,.csv,.txt')
+    if (!file) return null
+    const [{ parseSpreadsheet }, text] = await Promise.all([import('./importer'), file.text()])
+    if (!current()) return null
+    const result = parseSpreadsheet(text)
+    checkSessionSize(serializeSession(importedStudy(result)), 'import')
+    return { fileName: file.name, result }
   } catch (error) {
-    showError('Could not parse file', error)
+    showError('Could not import file', error)
     return null
   }
+}
+
+export function applyImport(result: ImportResult): void {
+  history.replaceUndoable(() => useAppStore.getState().loadSession({
+    ...importedStudy(result), filePath: null, isDirty: true,
+    selectedElementId: null, selectedDimensionId: null, selectedCollectionId: null,
+    activeTab: 'elements'
+  }))
 }

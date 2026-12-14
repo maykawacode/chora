@@ -1,20 +1,27 @@
-import { describe, expect, it } from 'vitest'
-import { holdFile, readHeldFile } from './files'
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest'
+import { pickFile, pseudoPath } from './files'
 
-describe('browser file registry', () => {
-  it('returns held text under a pseudo-path ending in the file name', async () => {
-    const path = holdFile('study.chora', '{"a":1}')
-    expect(path).toMatch(/^browser:\/\d+\/study\.chora$/)
-    await expect(readHeldFile(path)).resolves.toBe('{"a":1}')
+describe('browser file selection', () => {
+  it('distinguishes files with identical names', () => {
+    expect(pseudoPath('study.chora')).not.toBe(pseudoPath('study.chora'))
   })
 
-  it('keeps only the four most recent files', async () => {
-    const paths = ['a', 'b', 'c', 'd', 'e'].map(name => holdFile(`${name}.tsv`, name))
-    await expect(readHeldFile(paths[0])).rejects.toThrow(/no longer open/)
-    await expect(readHeldFile(paths[4])).resolves.toBe('e')
-  })
-
-  it('rejects unknown paths, including desktop-style ones', async () => {
-    await expect(readHeldFile('/Users/someone/study.chora')).rejects.toThrow()
+  it('returns a file directly and resolves cancellation without reading data', async () => {
+    const file = new File(['study'], 'study.chora')
+    const click = vi.spyOn(HTMLInputElement.prototype, 'click')
+    try {
+      click.mockImplementationOnce(function (this: HTMLInputElement) {
+        Object.defineProperty(this, 'files', { value: [file] })
+        this.dispatchEvent(new Event('change'))
+      })
+      await expect(pickFile('.chora')).resolves.toBe(file)
+      click.mockImplementationOnce(function (this: HTMLInputElement) {
+        this.dispatchEvent(new Event('cancel'))
+      })
+      await expect(pickFile('.chora')).resolves.toBeNull()
+    } finally {
+      click.mockRestore()
+    }
   })
 })

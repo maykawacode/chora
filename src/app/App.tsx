@@ -5,7 +5,6 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAppStore } from '@/store/appStore'
-import { history } from '@/store/history'
 import { ScoreWindow } from '@/score/ScoreWindow'
 import { CreateMapDialog } from '@/maps/CreateMap'
 import { StarterListPicker } from '@/score/StarterListPicker'
@@ -14,7 +13,7 @@ import { showStatusNotice } from '@/score/statusLine'
 import { ConfirmationDisc } from '@/ui/ConfirmationDisc'
 import { ModalShell } from '@/ui/ModalShell'
 import {
-  chooseSpreadsheetImport,
+  applyImport, newDocument, chooseSpreadsheetImport,
   openBundledExample,
   openDocument,
   download,
@@ -28,7 +27,7 @@ import { BrowserWorkspace } from './BrowserWorkspace'
 import { ScoreDock } from './ScoreDock'
 import { StartPage } from './StartPage'
 import { inPlaceSaving } from '@/io/fileAccess'
-import { nameUntitledDocument } from '@/io/documentName'
+import { displayName, nameUntitledDocument } from '@/io/documentName'
 import styles from './App.module.css'
 
 function AboutDialog({ onClose }: { onClose: () => void }): React.JSX.Element {
@@ -74,24 +73,15 @@ const isConfirmation = (dialog: Dialog | null): dialog is { kind: Confirmation }
 
 export function App(): React.JSX.Element {
   const filePath      = useAppStore(s => s.filePath)
-  const isDirty       = useAppStore(s => s.isDirty)
-  const loadSession   = useAppStore(s => s.loadSession)
-  const resetToEmpty  = useAppStore(s => s.resetToEmpty)
   const selectElement  = useAppStore(s => s.selectElement)
-  const selectElements = useAppStore(s => s.selectElements)
   const hasDocumentContent = useAppStore(s =>
-    s.elements.length > 0 || s.collections.length > 0 || s.dimensions.length > 0 || s.maps.length > 0
+    s.isDirty || !!s.sessionMeta.notes || !!s.sessionMeta.name || s.elements.length > 0 || s.collections.length > 0 || s.dimensions.length > 0 || s.maps.length > 0
   )
 
   const [showWelcome,   setShowWelcome]   = useState(true)
   const [dialog,        setDialog]        = useState<Dialog | null>(null)
   const [importPreview, setImportPreview] = useState<ImportPreviewData | null>(null)
   const closeDialog = (): void => setDialog(null)
-
-  // A second Save must never race an older write. Callers share the one
-  // in-flight result; after it settles, a later request can capture a fresh
-  // frame if changes remain.
-  const saveInFlight = useRef<Promise<boolean> | null>(null)
 
   // New/Open await the user's decision without falling back to a native dialog.
   const discardConfirmationResolver = useRef<((confirmed: boolean) => void) | null>(null)
@@ -111,8 +101,7 @@ export function App(): React.JSX.Element {
   // ── Page title ────────────────────────────────────────────────────────────────
 
   useEffect(() => {
-    const name = filePath ? filePath.split('/').pop() ?? filePath : 'Untitled'
-    document.title = name.replace(/\.(chora|mtda)$/i, '') || 'Untitled'
+    document.title = displayName(filePath)
   }, [filePath])
 
   // ── Menu action dispatcher ────────────────────────────────────────────────────
@@ -136,22 +125,26 @@ export function App(): React.JSX.Element {
         case 'start-page':         setShowWelcome(true);          break
       }
     })
-  }, [filePath, isDirty])   // eslint-disable-line react-hooks/exhaustive-deps
+  })
 
   // ── File handlers ─────────────────────────────────────────────────────────────
 
   function notifyDownload(kind: Parameters<typeof download>[0]): void {
-    showStatusNotice(`Download started: ${download(kind)}`)
+    try {
+      showStatusNotice(`Download started: ${download(kind)}`)
+    } catch (error) {
+      alert(error instanceof Error ? error.message : String(error))
+    }
   }
 
   /** Whether unsaved changes may go: none, or the user agreed to discard them. */
   async function mayReplaceDocument(): Promise<boolean> {
-    return !isDirty || await confirmDiscard()
+    return !useAppStore.getState().isDirty || await confirmDiscard()
   }
 
   async function handleNew(): Promise<void> {
     if (!await mayReplaceDocument()) return
-    history.replaceDocument(() => resetToEmpty())
+    newDocument()
   }
 
   async function handleOpen(): Promise<boolean> {
@@ -162,23 +155,9 @@ export function App(): React.JSX.Element {
     return await mayReplaceDocument() && openBundledExample()
   }
 
-  async function handleSave(forceDialog: boolean): Promise<boolean> {
-    if (!inPlaceSaving) {
-      // The first download of an untitled study asks for its name.
-      if (!await nameUntitledDocument()) return false
-      notifyDownload('save')
-      return true
-    }
-    const pending = saveInFlight.current
-    if (pending) return pending
-
-    const operation = saveDocument(forceDialog)
-    saveInFlight.current = operation
-    try {
-      return await operation
-    } finally {
-      if (saveInFlight.current === operation) saveInFlight.current = null
-    }
+  async function handleSave(forceDialog: boolean): Promise<void> {
+    if (inPlaceSaving) await saveDocument(forceDialog)
+    else if (await nameUntitledDocument()) notifyDownload('save')
   }
 
   async function handleImport(): Promise<void> {
@@ -203,18 +182,7 @@ export function App(): React.JSX.Element {
 
   function applyImportPreview(): void {
     if (!importPreview) return
-    const { sessionMeta, elements, collections, dimensions, scores } = importPreview.result
-    history.replaceUndoable(() => {
-      loadSession({
-        filePath: null, isDirty: true,
-        sessionMeta, elements, collections, dimensions, scores, maps: [],
-        selectedElementId:   null,
-        selectedDimensionId: null,
-        selectedCollectionId: null,
-        activeTab: 'elements'
-      })
-      selectElements([])
-    })
+    applyImport(importPreview.result)
     setDialog(null)
     setImportPreview(null)
   }
