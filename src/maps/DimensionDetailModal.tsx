@@ -35,11 +35,9 @@ export function DimensionDetailModal({ dimensionId, onClose }: Props): React.JSX
     const trimmedB = poleB.trim() || dimension.poleB
     const parsedWeight = openWeight(Number(weight))
     const changes: Partial<Dimension> = {}
-    // The label is derived from the poles, matching the Dimensions tab.
     if (trimmedA !== dimension.poleA || trimmedB !== dimension.poleB) {
       changes.poleA = trimmedA
       changes.poleB = trimmedB
-      changes.label = `${trimmedA}–${trimmedB}`
     }
     if (parsedWeight !== dimension.weight)     changes.weight     = parsedWeight
     if (definition   !== dimension.definition) changes.definition = definition

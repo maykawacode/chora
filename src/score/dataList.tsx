@@ -6,6 +6,8 @@
 // rows, detail fields and confirmation wording.
 
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { useAppStore } from '@/store/appStore'
+import type { Element } from '@/lib/types'
 import { usePrefsStore } from '@/store/prefsStore'
 import { useResizableSplitPane } from './useResizableSplitPane'
 import styles from './DataTab.module.css'
@@ -23,8 +25,7 @@ export function useDataViewLayout(): {
 
 /**
  * Keydown for a list: ↑ ↓ step through `ids` in display order, staying put at
- * either end; Delete or Backspace asks to delete. Does nothing without a
- * current item.
+ * either end; Delete or Backspace asks to delete. Arrows require a current item.
  */
 export function listKeys({ ids, currentId, onStep, onDelete }: {
   ids: string[]
@@ -33,8 +34,9 @@ export function listKeys({ ids, currentId, onStep, onDelete }: {
   onDelete: () => void
 }): (e: KeyboardEvent) => void {
   return e => {
-    if (!currentId || ids.length === 0) return
+    if (ids.length === 0) return
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!currentId) return
       const next = ids.indexOf(currentId) + (e.key === 'ArrowDown' ? 1 : -1)
       if (next < 0 || next >= ids.length) return
       e.preventDefault()
@@ -127,7 +129,8 @@ export function AddRow({ placeholder, onAdd, focusOnOpen = false, children }: {
  * some browsers, so the mouseup that ends the entering click is cancelled; a
  * later click inside the field places the caret as usual.
  */
-export const selectAllOnEntry = {
+const selectAllOnEntry = {
+  'data-commit-on-blur': '',
   onPointerDown: (e: PointerEvent<HTMLInputElement>): void => {
     if (document.activeElement !== e.currentTarget) e.currentTarget.dataset.entering = ''
   },
@@ -179,6 +182,52 @@ export function WeightInput({ weight, disabled, onCommit }: {
         const next = wholeWeight(e.target.value, weight)
         e.currentTarget.value = String(next)
         if (next !== weight) onCommit(next)
+      }}
+    />
+  )
+}
+
+
+// Read live state so Assess can pass one stable handler to its memoized rows.
+// The Elements list passes its display order when sorted alphabetically.
+export function selectElementRow(event: MouseEvent, id: string, order?: Element[]): void {
+  const { elements, selectedElementId: anchor, selectedElementIds: group, selectElements } = useAppStore.getState()
+  if (event.shiftKey && anchor) {
+    const rows = order ?? elements
+    const a = rows.findIndex(el => el.id === anchor)
+    const b = rows.findIndex(el => el.id === id)
+    if (a >= 0 && b >= 0) {
+      selectElements(rows.slice(Math.min(a, b), Math.max(a, b) + 1).map(el => el.id))
+      return
+    }
+  }
+  if (event.metaKey || event.ctrlKey) {
+    const base = group.length > 1 || !anchor ? group : [anchor]
+    const next = base.includes(id) ? base.filter(x => x !== id) : [...base, id]
+    selectElements(next, next.at(-1) ?? null)
+    return
+  }
+  selectElements([], id)
+}
+
+/** Commit on blur. Remount on external edits so a stale field cannot undo them. */
+export function DetailInput({ value, allowEmpty = false, onCommit }: {
+  value?: string
+  allowEmpty?: boolean
+  onCommit: (value: string) => void
+}): React.JSX.Element {
+  return (
+    <input
+      key={value}
+      className={styles.poleInput}
+      defaultValue={value ?? ''}
+      disabled={value === undefined}
+      {...selectAllOnEntry}
+      onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
+      onBlur={e => {
+        const next = e.currentTarget.value.trim()
+        e.currentTarget.value = next || (allowEmpty ? '' : value ?? '')
+        if ((allowEmpty || next) && next !== value) onCommit(next)
       }}
     />
   )

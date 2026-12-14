@@ -29,7 +29,7 @@ import { ConfirmationDisc } from '@/ui/ConfirmationDisc'
 import { scoreOwnsKeys } from '@/ui/overlayStack'
 import { useElementSort } from './elementSort'
 import { DEFAULT_ELEMENT_COLOR } from '@/lib/color'
-import { AddRow, WeightInput, listKeys, selectAllOnEntry, useConfirmedDelete, useDataViewLayout, useSelectFirstOnOpen } from './dataList'
+import { selectElementRow, AddRow, WeightInput, listKeys, DetailInput, useConfirmedDelete, useDataViewLayout, useSelectFirstOnOpen } from './dataList'
 import styles from './DataTab.module.css'
 
 export function ElementsTab(): React.JSX.Element {
@@ -39,7 +39,7 @@ export function ElementsTab(): React.JSX.Element {
   const addElement       = useAppStore(s => s.addElement)
   const duplicateElement = useAppStore(s => s.duplicateElement)
   const updateElement    = useAppStore(s => s.updateElement)
-  const removeElement    = useAppStore(s => s.removeElement)
+  const removeElements   = useAppStore(s => s.removeElements)
   const selectElement    = useAppStore(s => s.selectElement)
   const selectElements   = useAppStore(s => s.selectElements)
   const clearSelection   = useAppStore(s => s.clearElementSelection)
@@ -65,12 +65,7 @@ export function ElementsTab(): React.JSX.Element {
   const { splitPane, className } = useDataViewLayout()
 
   // Every single or batch delete follows the global data preference.
-  const deletion = useConfirmedDelete(ids => {
-    history.run(SCORE_HISTORY_OWNER, () => {
-      for (const id of ids) removeElement(id)
-    })
-    clearSelection()
-  })
+  const deletion = useConfirmedDelete(removeElements)
 
   // Cmd+D (Mac) / Ctrl+D (Windows/Linux) duplicates the selected element.
   // Registered at document level so it fires even when a detail field has
@@ -99,40 +94,7 @@ export function ElementsTab(): React.JSX.Element {
   // Whatever a click or arrow key would delete: the whole multi-selection when
   // there is one, otherwise just the anchor.
   function deletionTargets(): string[] {
-    return selectedIds.length > 1 ? selectedIds : (selectedId ? [selectedId] : [])
-  }
-
-  // ── Selection ────────────────────────────────────────────────────────────────
-  //
-  // Both handlers keep selectedElementId pointing at a row that is actually
-  // highlighted, so the detail pane is never editing something invisible.
-
-  function handleRowClick(e: React.MouseEvent, id: string): void {
-    // Shift extends from the anchor over the visible order, and leaves the
-    // anchor where it is so the same range can be redrawn from it.
-    if (e.shiftKey && selectedId) {
-      const a = displayElements.findIndex(el => el.id === selectedId)
-      const b = displayElements.findIndex(el => el.id === id)
-      if (a >= 0 && b >= 0) {
-        const [lo, hi] = a < b ? [a, b] : [b, a]
-        selectElements(displayElements.slice(lo, hi + 1).map(el => el.id))
-        return
-      }
-    }
-
-    // Cmd/Ctrl grows a selection out of whatever is already highlighted; if
-    // nothing is, the current single selection becomes its first member.
-    if (e.metaKey || e.ctrlKey) {
-      const base = selectedIds.length > 0 ? selectedIds : (selectedId ? [selectedId] : [])
-      const next = base.includes(id) ? base.filter(x => x !== id) : [...base, id]
-      selectElements(next)
-      if (next.includes(id)) selectElement(id)
-      else if (next.length > 0) selectElement(next[next.length - 1])
-      return
-    }
-
-    clearSelection()
-    selectElement(id)
+    return selectedIds.length > 1 || !selectedId ? selectedIds : [selectedId]
   }
 
   const handleListKeyDown = listKeys({
@@ -155,9 +117,8 @@ export function ElementsTab(): React.JSX.Element {
     onDelete: () => deletion.request(deletionTargets())
   })
 
-  const confirmElements = deletion.pendingIds
-    .map(id => elements.find(e => e.id === id))
-    .filter((e): e is NonNullable<typeof e> => e != null)
+  const pending = new Set(deletion.pendingIds)
+  const confirmElements = pending.size ? elements.filter(e => pending.has(e.id)) : []
 
   const selectedSet = new Set(selectedIds)
 
@@ -189,7 +150,7 @@ export function ElementsTab(): React.JSX.Element {
                     ].filter(Boolean).join(' ')}
                     role="option"
                     aria-selected={inGroup || el.id === selectedId}
-                    onClick={e => handleRowClick(e, el.id)}
+                    onClick={e => selectElementRow(e, el.id, displayElements)}
                   >
                     <span className={styles.shapeIcon} data-shape={el.shape} style={{ color: el.color }}>
                       <span className={`elementShapeGlyph ${styles.shapeGlyph}`} data-shape={el.shape}>
@@ -214,18 +175,8 @@ export function ElementsTab(): React.JSX.Element {
       <div className={styles.detailPane} style={splitPane.rightPaneStyle}>
         <div className={styles.fieldRow}>
           <label className={styles.label}>Name</label>
-          {/* key forces input reset when selection changes, avoiding stale defaultValue */}
-          <input
-            key={`name-${selected?.id ?? 'none'}`}
-            className={styles.poleInput}
-            defaultValue={selected?.name ?? ''}
-            disabled={!selected}
-            {...selectAllOnEntry}
-            onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Tab') e.currentTarget.blur() }}
-            onBlur={e => {
-              const v = e.target.value.trim()
-              if (selected && v && v !== selected.name) updateElement(selected.id, { name: v })
-            }}
+          <DetailInput key={selected?.id} value={selected?.name}
+            onCommit={value => { if (selected) updateElement(selected.id, { name: value }) }}
           />
         </div>
         <div className={styles.fieldRow}>

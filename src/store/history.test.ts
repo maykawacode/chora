@@ -96,6 +96,34 @@ afterEach(() => {
 })
 
 describe('HistoryController', () => {
+  it('writes each bulk action once and can undo each independently', () => {
+    state().addElement('A')
+    state().addElement('B')
+    const ids = state().elements.map(e => e.id)
+    const group = state().addCollection('Group')
+    state().selectElements(ids, ids[0])
+    const notify = vi.fn()
+    const stop = useAppStore.subscribe(notify)
+    try {
+      state().addDimensions([{ label: 'A–B' }, { label: 'C–D' }])
+      state().updateElements(ids, { weight: 42 }, { [group]: true })
+      state().removeElements(ids)
+      expect(notify).toHaveBeenCalledTimes(3)
+      expect(state().selectedElementIds).toEqual([])
+      expect(state().selectedElementId).toBeNull()
+      controller.undo()
+      expect(state().elements.map(e => e.weight)).toEqual([42, 42])
+      expect(state().elements.map(e => e.collectionIds)).toEqual([[group], [group]])
+      controller.undo()
+      expect(state().elements.map(e => e.weight)).toEqual([1, 1])
+      expect(state().dimensions).toHaveLength(2)
+      controller.undo()
+      expect(state().dimensions).toEqual([])
+    } finally {
+      stop()
+    }
+  })
+
   it('prunes deleted map references and restores them in the same undo step', () => {
     state().addDimension('A')
     state().addDimension('B')

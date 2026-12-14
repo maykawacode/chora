@@ -15,7 +15,7 @@ import { historyField } from '@/store/historyBindings'
 import styles from './DataTab.module.css'
 import { formatRange, numericRange } from '@/lib/numericRange'
 import { ConfirmationDisc } from '@/ui/ConfirmationDisc'
-import { AddRow, WeightInput, listKeys, selectAllOnEntry, useConfirmedDelete, useDataViewLayout, useSelectFirstOnOpen } from './dataList'
+import { AddRow, WeightInput, listKeys, DetailInput, useConfirmedDelete, useDataViewLayout, useSelectFirstOnOpen } from './dataList'
 
 interface Props { onOpenStarterPicker: () => void }
 
@@ -33,16 +33,6 @@ export function DimensionsTab({ onOpenStarterPicker }: Props): React.JSX.Element
   const { splitPane, className } = useDataViewLayout()
   const deletion = useConfirmedDelete(ids => { for (const id of ids) removeDimension(id) })
   const confirmDeleteId = deletion.pendingIds[0] ?? null
-
-  // ── Handlers ─────────────────────────────────────────────────────────────────
-
-  // Keep poleA, poleB, and label in sync: editing either pole rebuilds the label
-  function handlePoleEdit(field: 'poleA' | 'poleB', value: string): void {
-    if (!selected) return
-    const poleA = field === 'poleA' ? value : selected.poleA
-    const poleB = field === 'poleB' ? value : selected.poleB
-    updateDimension(selected.id, { poleA, poleB, label: `${poleA}–${poleB}` })
-  }
 
   const confirmDim = confirmDeleteId ? dimensions.find(d => d.id === confirmDeleteId) : null
   const confirmDimHasScores = confirmDeleteId
@@ -103,33 +93,14 @@ export function DimensionsTab({ onOpenStarterPicker }: Props): React.JSX.Element
       <div className={styles.detailPane} style={splitPane.rightPaneStyle}>
         <div className={styles.fieldRow}>
           <label className={styles.label}>Pole A</label>
-          {/* key forces input reset when selection changes */}
-          <input
-            key={`poleA-${selected?.id ?? 'none'}`}
-            className={styles.poleInput}
-            defaultValue={selected?.poleA ?? ''}
-            disabled={!selected}
-            {...selectAllOnEntry}
-            onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Tab') e.currentTarget.blur() }}
-            onBlur={e => {
-              const v = e.target.value.trim()
-              if (selected && v !== selected.poleA) handlePoleEdit('poleA', v)
-            }}
+          <DetailInput key={selected?.id} value={selected?.poleA} allowEmpty
+            onCommit={value => { if (selected) updateDimension(selected.id, { poleA: value }) }}
           />
         </div>
         <div className={styles.fieldRow}>
           <label className={styles.label}>Pole B</label>
-          <input
-            key={`poleB-${selected?.id ?? 'none'}`}
-            className={styles.poleInput}
-            defaultValue={selected?.poleB ?? ''}
-            disabled={!selected}
-            {...selectAllOnEntry}
-            onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Tab') e.currentTarget.blur() }}
-            onBlur={e => {
-              const v = e.target.value.trim()
-              if (selected && v !== selected.poleB) handlePoleEdit('poleB', v)
-            }}
+          <DetailInput key={selected?.id} value={selected?.poleB} allowEmpty
+            onCommit={value => { if (selected) updateDimension(selected.id, { poleB: value }) }}
           />
         </div>
         <div className={styles.fieldRow}>

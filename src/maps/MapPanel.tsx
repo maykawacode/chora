@@ -157,7 +157,7 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
   const toggleElementSelection = useAppStore(s => s.toggleElementSelection)
   const clearElementSelection  = useAppStore(s => s.clearElementSelection)
   const updateMapConfig     = useAppStore(s => s.updateMapConfig)
-  const updateElement       = useAppStore(s => s.updateElement)
+  const updateElements      = useAppStore(s => s.updateElements)
   const updateDimension     = useAppStore(s => s.updateDimension)
   const setScores           = useAppStore(s => s.setScores)
 
@@ -483,7 +483,7 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
           <ElementDetailModal
             elementId={elementModal}
             onClose={(changes) => {
-              if (changes) updateElement(elementModal, changes)
+              if (changes) updateElements([elementModal], changes)
               setElementModal(null)
             }}
           />
@@ -506,21 +506,7 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
             elementIds={bulkModalIds}
             elements={elements}
             onClose={(changes) => {
-              if (changes) {
-                // Membership resolves per element, so each one gets its own
-                // payload; the shared fields are identical across them.
-                gesture.begin()
-                try {
-                  for (const id of bulkModalIds) {
-                    const forElement = changes.collectionIds
-                      ? { ...changes.fields, collectionIds: changes.collectionIds[id] }
-                      : changes.fields
-                    updateElement(id, forElement)
-                  }
-                } finally {
-                  gesture.end()
-                }
-              }
+              if (changes) updateElements(bulkModalIds, changes.fields, changes.membership)
               setBulkModalIds([])
             }}
           />

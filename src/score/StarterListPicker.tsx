@@ -9,7 +9,6 @@
 
 import { useState } from 'react'
 import { useAppStore } from '@/store/appStore'
-import { history, SCORE_HISTORY_OWNER } from '@/store/history'
 import { STARTER_DIMENSIONS, CATEGORIES } from '@/lib/starterDimensions'
 import type { CategoryKey } from '@/lib/starterDimensions'
 import type { DimensionCategories } from '@/lib/types'
@@ -21,7 +20,7 @@ interface Props { onClose: () => void }
 
 export function StarterListPicker({ onClose }: Props): React.JSX.Element {
   const dimensions   = useAppStore(s => s.dimensions)
-  const addDimension = useAppStore(s => s.addDimension)
+  const addDimensions = useAppStore(s => s.addDimensions)
 
   const [activeCategory, setActiveCategory] = useState<CategoryKey>('all')
   const [checked, setChecked]               = useState<Set<string>>(new Set())
@@ -45,13 +44,7 @@ export function StarterListPicker({ onClose }: Props): React.JSX.Element {
 
   // Only add dimensions that are checked AND not already in the session
   function handleAdd(): void {
-    history.run(SCORE_HISTORY_OWNER, () => {
-      for (const sd of STARTER_DIMENSIONS) {
-        if (checked.has(sd.label) && !existingLabels.has(sd.label)) {
-          addDimension(sd.label, sd.categories)
-        }
-      }
-    })
+    addDimensions(STARTER_DIMENSIONS.filter(d => checked.has(d.label) && !existingLabels.has(d.label)))
     onClose()
   }
 

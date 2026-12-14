@@ -15,7 +15,7 @@ import { historyField } from '@/store/historyBindings'
 import { DEFAULT_COLLECTION_COLOR } from '@/lib/color'
 import { paletteForUncolored } from '@/store/transforms'
 import { ConfirmationDisc } from '@/ui/ConfirmationDisc'
-import { AddRow, listKeys, selectAllOnEntry, useConfirmedDelete, useDataViewLayout, useSelectFirstOnOpen } from './dataList'
+import { AddRow, listKeys, DetailInput, useConfirmedDelete, useDataViewLayout, useSelectFirstOnOpen } from './dataList'
 import styles from './DataTab.module.css'
 
 export function CollectionsTab(): React.JSX.Element {
@@ -100,17 +100,8 @@ export function CollectionsTab(): React.JSX.Element {
       <div className={styles.detailPane} style={splitPane.rightPaneStyle}>
         <div className={styles.fieldRow}>
           <label className={styles.label}>Name</label>
-          <input
-            key={`name-${selected?.id ?? 'none'}`}
-            className={styles.poleInput}
-            defaultValue={selected?.name ?? ''}
-            disabled={!selected}
-            {...selectAllOnEntry}
-            onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Tab') e.currentTarget.blur() }}
-            onBlur={e => {
-              const v = e.target.value.trim()
-              if (selected && v && v !== selected.name) updateCollection(selected.id, { name: v })
-            }}
+          <DetailInput key={selected?.id} value={selected?.name}
+            onCommit={value => { if (selected) updateCollection(selected.id, { name: value }) }}
           />
         </div>
         <div className={styles.fieldRow}>

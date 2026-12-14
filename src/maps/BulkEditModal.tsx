@@ -6,14 +6,7 @@
 // "don't change this property" — only fields the user explicitly touches are
 // applied. Cancel discards all changes.
 //
-// Color, shape and weight resolve to one value for the whole selection, so they
-// travel as a single shared payload. Membership cannot: a collection nobody
-// touched must leave each element's own answer alone, so only the collections
-// the user did touch are driven to all-or-none, and the result is a different
-// id list per element. Hence the two-part BulkChanges below.
-
 import { useState, useRef, useCallback } from 'react'
-import { useAppStore } from '@/store/appStore'
 import type { Element, ElementShape } from '@/lib/types'
 import styles from './ElementDetailModal.module.css'
 import { openWeight } from '@/lib/numericRange'
@@ -24,8 +17,7 @@ import { CollectionsField, ColorField, ShapeField, WeightField } from './Element
 interface BulkChanges {
   /** Applied identically to every selected element. */
   fields: Partial<Element>
-  /** Resulting membership by element id — present only if any chip was touched. */
-  collectionIds?: Record<string, string[]>
+  membership: Record<string, boolean>
 }
 
 interface Props {
@@ -35,9 +27,8 @@ interface Props {
 }
 
 export function BulkEditModal({ elementIds, elements, onClose }: Props): React.JSX.Element {
-  const selected = elements.filter(e => elementIds.includes(e.id))
-
-  const collections   = useAppStore(s => s.collections)
+  const targets = new Set(elementIds)
+  const selected = elements.filter(e => targets.has(e.id))
 
   // Derive initial element field values
   const allSameColor  = selected.length > 0 && selected.every(e => e.color  === selected[0].color)
@@ -81,22 +72,7 @@ export function BulkEditModal({ elementIds, elements, onClose }: Props): React.J
     if (shape !== null) fields.shape = shape
     if (weight.trim() !== '') fields.weight = openWeight(Number(weight))
 
-    const validCollectionIds = new Set(collections.map(collection => collection.id))
-    const touched = Object.entries(membership)
-      .filter(([collectionId]) => validCollectionIds.has(collectionId))
-    const collectionIds = touched.length > 0
-      ? Object.fromEntries(selected.map(el => {
-          const ids = new Set(el.collectionIds.filter(id => validCollectionIds.has(id)))
-          for (const [collectionId, member] of touched) {
-            if (member) ids.add(collectionId)
-            else ids.delete(collectionId)
-          }
-          return [el.id, [...ids]]
-        }))
-      : undefined
-
-    if (Object.keys(fields).length === 0 && !collectionIds) { onClose(undefined); return }
-    onClose({ fields, collectionIds })
+    onClose({ fields, membership })
   }
 
   const handleApply  = useCallback(() => handleCloseRef.current(true),  [])

@@ -26,6 +26,9 @@ export function installShortcuts(): void {
     if (!undo && !redo && !open && !save) return
     e.preventDefault()
     if (overlayOpen()) return
+    // Commit a pending name, pole, weight or map title before capturing the study.
+    const focused = document.activeElement
+    if (focused instanceof HTMLInputElement && focused.hasAttribute('data-commit-on-blur')) focused.blur()
     if (open) dispatchMenuAction('open')
     else if (save) dispatchMenuAction(e.shiftKey && inPlaceSaving ? 'save-as' : 'save')
     else if (historyLocked()) return

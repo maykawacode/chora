@@ -32,7 +32,8 @@ interface AppStore extends AppState {
   addElement:       (name: string, color?: string) => void
   duplicateElement: (id: string) => void
   updateElement:    (id: string, changes: Partial<Element>) => void
-  removeElement:    (id: string) => void
+  updateElements: (ids: string[], fields: Partial<Element>, membership?: Record<string, boolean>) => void
+  removeElements: (ids: string[]) => void
 
   // Collections
   addCollection:    (name: string) => string
@@ -43,7 +44,8 @@ interface AppStore extends AppState {
   setElementsCollection:   (elementIds: string[], collectionId: string, member: boolean) => void
 
   // Dimensions
-  addDimension:    (label: string, categories?: DimensionCategories) => void
+  addDimension:    (label: string) => void
+  addDimensions:   (items: { label: string; categories?: DimensionCategories }[]) => void
   updateDimension: (id: string, changes: Partial<Dimension>) => void
   removeDimension: (id: string) => void
 
@@ -67,7 +69,7 @@ interface AppStore extends AppState {
 
   // Multi-select (not persisted; shared between lists and map tiles)
   selectedElementIds:     string[]
-  selectElements:          (ids: string[]) => void
+  selectElements:          (ids: string[], anchor?: string | null) => void
   toggleElementSelection:  (id: string) => void
   clearElementSelection:   () => void
 
@@ -105,7 +107,7 @@ const emptyState: AppState = {
 
 // ── Store implementation ──────────────────────────────────────────────────────
 
-export const useAppStore = create<AppStore>((set) => ({
+export const useAppStore = create<AppStore>((set, get) => ({
   ...emptyState,
   selectedElementIds: [],
 
@@ -129,11 +131,11 @@ export const useAppStore = create<AppStore>((set) => ({
   // original so it starts positioned identically on every map. Its memberships
   // ride along in the spread, so it also starts inside the same blobs.
   duplicateElement: (id) => set((s) => {
-    const original = s.elements.find(e => e.id === id)
-    if (!original) return s
+    const idx = s.elements.findIndex(e => e.id === id)
+    if (idx < 0) return s
+    const original = s.elements[idx]
     const copy: Element = { ...original, id: crypto.randomUUID(), name: `${original.name} copy` }
     // Insert the copy right after the original rather than appending to the end
-    const idx = s.elements.findIndex(e => e.id === id)
     const elements = [
       ...s.elements.slice(0, idx + 1),
       copy,
@@ -142,27 +144,46 @@ export const useAppStore = create<AppStore>((set) => ({
     return {
       elements,
       scores: { ...s.scores, [copy.id]: { ...s.scores[id] } },
+      selectedElementIds: [],
       selectedElementId: copy.id,   // select the new copy so the user can rename it immediately
       isDirty: true
     }
   }),
 
-  updateElement: (id, changes) => set((s) => {
-    const safeChanges = safeWeightChanges(changes)
-    return {
-      elements: s.elements.map(e => e.id === id ? { ...e, ...safeChanges } : e),
-      isDirty: true
-    }
+  updateElement: (id, changes) => get().updateElements([id], changes),
+
+  // Resolve membership against each current element in the same store write.
+  updateElements: (ids, fields, membership = {}) => set(s => {
+    const targets = new Set(ids)
+    const patch = safeWeightChanges(fields)
+    const toggles = Object.entries(membership).filter(([id]) => s.collections.some(c => c.id === id))
+    if (!targets.size || (!toggles.length && !Object.keys(patch).length)) return s
+    const elements = s.elements.map(el => {
+      if (!targets.has(el.id)) return el
+      const next = { ...el, ...patch }
+      if (toggles.length) {
+        const members = new Set(next.collectionIds)
+        for (const [id, member] of toggles) {
+          if (member) members.add(id)
+          else members.delete(id)
+        }
+        next.collectionIds = [...members]
+      }
+      return next
+    })
+    return { elements, isDirty: true }
   }),
 
-  removeElement: (id) => set((s) => {
-    const remaining = s.elements.filter(e => e.id !== id)
+  removeElements: ids => set(s => {
+    if (!ids.length) return s
+    const removed = new Set(ids)
     const scores = { ...s.scores }
-    delete scores[id]
+    for (const id of removed) delete scores[id]
     return {
-      elements: remaining,
+      elements: s.elements.filter(e => !removed.has(e.id)),
       scores,
-      selectedElementId: s.selectedElementId === id ? null : s.selectedElementId,
+      selectedElementId: s.selectedElementId && removed.has(s.selectedElementId) ? null : s.selectedElementId,
+      selectedElementIds: s.selectedElementIds.filter(id => !removed.has(id)),
       isDirty: true
     }
   }),
@@ -207,38 +228,28 @@ export const useAppStore = create<AppStore>((set) => ({
 
   // Drives every listed element to the same membership state, rather than
   // flipping each independently — a mixed selection resolves to one answer.
-  setElementsCollection: (elementIds, collectionId, member) => set((s) => {
-    const targetSet = new Set(elementIds)
-    return {
-      elements: s.elements.map(el => {
-        if (!targetSet.has(el.id)) return el
-        const has = el.collectionIds.includes(collectionId)
-        if (has === member) return el
-        return {
-          ...el,
-          collectionIds: member
-            ? [...el.collectionIds, collectionId]
-            : el.collectionIds.filter(id => id !== collectionId)
-        }
-      }),
-      isDirty: true
-    }
-  }),
+  setElementsCollection: (ids, collectionId, member) =>
+    get().updateElements(ids, {}, { [collectionId]: member }),
 
   // ── Dimensions ──────────────────────────────────────────────────────────────
 
-  addDimension: (label, categories) => set((s) => ({
-    dimensions: [...s.dimensions, newDimension(label, categories ? { categories } : {})],
+  addDimension: label => get().addDimensions([{ label }]),
+
+  addDimensions: items => set(s => {
+    if (!items.length) return s
+    const added = items.map(({ label, categories }) => newDimension(label, categories ? { categories } : {}))
+    return { dimensions: [...s.dimensions, ...added], isDirty: true }
+  }),
+
+  updateDimension: (id, changes) => set(s => ({
+    dimensions: s.dimensions.map(d => {
+      if (d.id !== id) return d
+      const next = { ...d, ...safeWeightChanges(changes) }
+      if (next.poleA !== d.poleA || next.poleB !== d.poleB) next.label = `${next.poleA}–${next.poleB}`
+      return next
+    }),
     isDirty: true
   })),
-
-  updateDimension: (id, changes) => set((s) => {
-    const safeChanges = safeWeightChanges(changes)
-    return {
-      dimensions: s.dimensions.map(d => d.id === id ? { ...d, ...safeChanges } : d),
-      isDirty: true
-    }
-  }),
 
   removeDimension: (id) => set((s) => {
     const remaining = s.dimensions.filter(d => d.id !== id)
@@ -326,7 +337,7 @@ export const useAppStore = create<AppStore>((set) => ({
   selectCollection: (id) => set({ selectedCollectionId: id }),
   setActiveTab:     (tab) => set({ activeTab: tab }),
 
-  selectElements:         (ids) => set({ selectedElementIds: ids }),
+  selectElements:         (ids, anchor = get().selectedElementId) => set({ selectedElementIds: ids, selectedElementId: anchor }),
   toggleElementSelection: (id) => set((s) => ({
     selectedElementIds: s.selectedElementIds.includes(id)
       ? s.selectedElementIds.filter(x => x !== id)

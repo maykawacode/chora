@@ -7,10 +7,11 @@
 // The internal navigation key remains `scores` to avoid unrelated runtime/type
 // churn. Collection remains the data-model and user-facing term.
 
-import { memo, useCallback, useEffect, useRef, type KeyboardEvent } from 'react'
+import { memo, useEffect, type KeyboardEvent } from 'react'
 import { useAppStore } from '@/store/appStore'
 import { useHistoryGesture } from '@/store/historyBindings'
 import { scoreStatus } from '@/lib/types'
+import { selectElementRow } from './dataList'
 import { useResizableSplitPane } from './useResizableSplitPane'
 import styles from './AssessTab.module.css'
 import { CollectionChoiceRow } from '@/ui/CollectionChoiceRow'
@@ -212,43 +213,6 @@ export function AssessTab(): React.JSX.Element {
     selectDimension(dimensions[next].id)
   }
 
-  function handleElementRowClick(e: React.MouseEvent, id: string): void {
-    if (e.shiftKey && selectedElId) {
-      const anchor = elements.findIndex(element => element.id === selectedElId)
-      const clicked = elements.findIndex(element => element.id === id)
-      if (anchor >= 0 && clicked >= 0) {
-        const [start, end] = anchor < clicked ? [anchor, clicked] : [clicked, anchor]
-        selectElements(elements.slice(start, end + 1).map(element => element.id))
-        return
-      }
-    }
-
-    if (e.metaKey || e.ctrlKey) {
-      const base = groupIds.length > 0
-        ? groupIds
-        : (selectedElId ? [selectedElId] : [])
-      const next = base.includes(id) ? base.filter(elementId => elementId !== id) : [...base, id]
-      selectElements(next)
-      if (next.includes(id)) selectElement(id)
-      else if (next.length > 0) selectElement(next[next.length - 1])
-      else {
-        selectElement(null)
-        selectDimension(null)
-      }
-      return
-    }
-
-    // An ordinary click answers the narrow question "what am I scoring?" and
-    // intentionally ends any batch Collection selection.
-    clearElementSelection()
-    selectElement(id)
-  }
-
-  const rowClickRef = useRef(handleElementRowClick)
-  rowClickRef.current = handleElementRowClick
-  const onElementRowClick = useCallback((event: React.MouseEvent, id: string) => {
-    rowClickRef.current(event, id)
-  }, [])
   const groupSet = new Set(groupIds)
 
   // ── Render ────────────────────────────────────────────────────────────────────
@@ -326,7 +290,7 @@ export function AssessTab(): React.JSX.Element {
                     isSelected={element.id === selectedElId}
                     status={status}
                     statusLabel={statusLabel}
-                    onRowClick={onElementRowClick}
+                    onRowClick={selectElementRow}
                   />
                 )
               })}

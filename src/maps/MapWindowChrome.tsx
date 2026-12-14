@@ -91,6 +91,7 @@ export function MapWindowChrome({
           {editing ? (
             <input
               ref={inputRef}
+              data-commit-on-blur=""
               className={styles.titleInput}
               value={draft}
               onChange={event => setDraft(event.target.value)}

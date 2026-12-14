@@ -39,6 +39,31 @@ afterEach(cleanup)
 describe('Elements list keys', () => {
   beforeEach(() => study([element('a'), element('b'), element('c')]))
 
+  it.each(['elements', 'assess'])('uses the same selection rules in %s', view => {
+    render(view === 'elements' ? <ElementsTab /> : <AssessTab />)
+    const [a, b, c] = screen.getAllByRole('option')
+    fireEvent.click(c, { shiftKey: true })
+    expect(useAppStore.getState().selectedElementIds).toEqual(['a', 'b', 'c'])
+    fireEvent.click(b, { ctrlKey: true })
+    expect(useAppStore.getState().selectedElementIds).toEqual(['a', 'c'])
+    fireEvent.click(a)
+    fireEvent.click(a, { metaKey: true })
+    expect(useAppStore.getState().selectedElementIds).toEqual([])
+    expect(useAppStore.getState().selectedElementId).toBeNull()
+  })
+
+  it('refreshes the name field after undo and external edits', () => {
+    render(<ElementsTab />)
+    const input = screen.getByDisplayValue('A')
+    fireEvent.change(input, { target: { value: 'Changed' } })
+    fireEvent.blur(input)
+    act(() => { history.undo() })
+    expect(screen.getByDisplayValue('A')).toBeTruthy()
+    act(() => { useAppStore.getState().updateElement('a', { name: 'External' }) })
+    fireEvent.blur(screen.getByDisplayValue('External'))
+    expect(useAppStore.getState().elements[0].name).toBe('External')
+  })
+
   it('moves the selection, extends it with Shift, and deletes it', () => {
     render(<ElementsTab />)
     const list = screen.getByRole('listbox', { name: 'Elements' })
@@ -124,6 +149,16 @@ describe('Dimensions and Collections lists', () => {
     expect(useAppStore.getState().dimensions).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(useAppStore.getState().dimensions.map(d => d.id)).toEqual(['d'])
+  })
+
+  it('synchronizes both pole fields and the label across edits', () => {
+    render(<DimensionsTab onOpenStarterPicker={() => {}} />)
+    act(() => useAppStore.getState().updateDimension('d', { poleA: 'Warm' }))
+    expect(screen.getByDisplayValue('Warm')).toBeTruthy()
+    const b = screen.getByDisplayValue('Crisp')
+    fireEvent.change(b, { target: { value: 'Cold' } })
+    fireEvent.blur(b)
+    expect(useAppStore.getState().dimensions[0].label).toBe('Warm–Cold')
   })
 
   it('shows a dimension weight changed elsewhere, and does not write the old one back', () => {
