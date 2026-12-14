@@ -4,16 +4,12 @@ name: Publish site
 # site/ from main at the root (maykawacode.github.io/chora/) and the app,
 # built from a release tag, at app/ (maykawacode.github.io/chora/app/).
 #
-# A new release tag republishes with that tag's app; a push to main that
-# touches site/ republishes the page with the latest tag's app. To roll back,
-# run it by hand with the earlier tag. Automatic runs wait until the
-# repository variable PAGES_LIVE is "true", set when Pages is switched on, so
-# nothing fails before then; a run by hand always proceeds.
+# Pages permits deployments from main. For releases and rollbacks, run this
+# workflow on main with the desired tag. With PAGES_LIVE=true, changes to
+# site/ on main also publish automatically using the highest version tag.
 
 on:
   push:
-    tags:
-      - 'v*'
     branches:
       - main
     paths:
@@ -119,7 +115,7 @@ jobs:
           grep -qF "<p class=\"version\">${TAG}</p>" _site/index.html
 
       - name: Hand the site to the publishing job
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
@@ -139,4 +135,4 @@ jobs:
     steps:
       - name: Publish
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
