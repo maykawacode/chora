@@ -10,14 +10,11 @@
 //   - Score 1.0 maps to the right end
 //   - Axes are evenly spaced vertically within the canvas
 
-import type { SemanticMapConfig, Element, Collection, ScoreMap } from '@/lib/types'
+import type { SemanticMapConfig, ScoreMap } from '@/lib/types'
 import type { MapScene } from '../mapAdapter'
-// labelFont and LABEL_SIZE_DEFAULT are defined once in drawCartesian and shared
-// here so there is a single source of truth for map typography.
-import { labelFont, LABEL_SIZE_DEFAULT } from '../cartesian/drawCartesian'
 import { resolveElementColor } from '../color'
-import { shownCollections } from '../collections'
-import { beginLayer, dotRadius, drawMark, drawSelectionRing, markShapeIndex } from '../shape'
+import { semanticElements, shownCollections } from '../collections'
+import { labelFont, LABEL_SIZE_DEFAULT, beginLayer, dotRadius, drawMark, drawSelectionRing, markShapeIndex } from '../shape'
 import { numericRange } from '@/lib/numericRange'
 import { uiTheme } from '@/design/theme'
 import { EDGE_PAD, LABEL_GAP, SEM_MARGIN_V, axisX, fitText, semanticLayout } from './semanticLayout'
@@ -30,34 +27,6 @@ import { EDGE_PAD, LABEL_GAP, SEM_MARGIN_V, axisX, fitText, semanticLayout } fro
 // the default label size, and must not be updated when that default changes.
 const LABEL_WIDTH_BUDGET = 88
 const LABEL_WIDTH_CALIBRATION_SIZE = 11
-
-/**
- * The elements this map draws, in draw order before any weight sorting.
- *
- * Every element in the study, in study order, narrowed by the collection
- * selection — with any collection selected, only its members are drawn, and
- * with none selected nothing is hidden. The map's stored elementIds is not
- * read: it was a snapshot of the study when the map was made, and following
- * it left out every element added since.
- *
- * This is mostly where a semantic map spends its collection selection. It has
- * no 2D space to draw a cluster into, so it narrows to the cluster instead:
- * choosing a collection is how you ask this map to be about that collection.
- * The selection also colors, but only under colorMode 'none' — see the note
- * where colors are resolved below.
- *
- * Exported because MapPanel hit-tests against exactly this list. Both must
- * agree or the map would answer clicks with elements it never drew.
- */
-export function semanticElements(
-  config: SemanticMapConfig,
-  elements: Element[],
-  collections: Collection[]
-): Element[] {
-  const shown = shownCollections(config, collections)
-  if (shown.length === 0) return elements
-  return elements.filter(el => shown.some(c => el.collectionIds.includes(c.id)))
-}
 
 export function hasVisibleScores(
   elementIds: string[],

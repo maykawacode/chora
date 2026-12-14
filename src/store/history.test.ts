@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AppState, CartesianMapConfig } from '@/lib/types'
+import { newMapConfig } from '@/maps/mapTypes'
 import { ELEMENT_SHAPES } from '@/lib/types'
 import { blackTextContrast } from '@/lib/color'
 import { DOT_DEFAULT_RADIUS, DOT_MAX_RADIUS, dotRadius } from '@/maps/shape'
@@ -95,6 +96,28 @@ afterEach(() => {
 })
 
 describe('HistoryController', () => {
+  it('prunes deleted map references and restores them in the same undo step', () => {
+    state().addDimension('A')
+    state().addDimension('B')
+    const [a, b] = state().dimensions.map(d => d.id)
+    const c = state().addCollection('Group')
+    for (const type of ['semantic', 'cartesian'] as const) {
+      const map = newMapConfig(type, { dimensionIds: [a, b], maps: [], marks: 'circle', showLabels: true })
+      if (map.type === 'semantic') map.flippedDimensionIds = [a]
+      state().addMap({ ...map, shownCollectionIds: [c] })
+    }
+    const before = state().maps
+    state().removeDimension(a)
+    expect(state().maps[0]).toMatchObject({ dimensionIds: [b], flippedDimensionIds: [] })
+    expect(state().maps[1]).toMatchObject({ xDimensionId: '', yDimensionId: b })
+    state().removeCollection(c)
+    expect(state().maps.map(map => map.shownCollectionIds)).toEqual([[], []])
+    controller.undo()
+    expect(state().maps[0].shownCollectionIds).toEqual([c])
+    controller.undo()
+    expect(state().maps).toEqual(before)
+  })
+
   it('uses the preferred color and shape for new elements', () => {
     usePrefsStore.setState({
       prefs: {

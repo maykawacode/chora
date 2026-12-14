@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { clampGroupDelta, dragGroupIds } from './mapGeometry'
 import { cartesianHitEdge } from './cartesian/cartesianAdapter'
-import { semanticAdapter } from './semantic/semanticAdapter'
+import { semanticAdapter, semanticAxisControl } from './semantic/semanticAdapter'
 import { axisYs, semanticLayout, type MeasureText } from './semantic/semanticLayout'
 import type { Collection, Dimension, Element, ScoreMap, SemanticMapConfig } from '@/lib/types'
 
@@ -84,6 +84,15 @@ describe('map geometry', () => {
     const x = layout.axisLeft + 0.25 * (layout.axisRight - layout.axisLeft)
     expect(semanticMap(config, dimensions, [element], { e: { d: 0.25 } }, 1000).dotAt(x, 150))
       .toEqual({ elementId: 'e', dimensionId: 'd' })
+  })
+
+  it('edits the correct original slot when an older study has a missing axis', () => {
+    const config = semanticConfig(['gone', 'b'], ['b'])
+    const map = semanticMap(config, [dimension('b', 'Low', 'High')], [], {})
+    const hit = map.axisAt(200, 150)!
+    expect(semanticAxisControl(config, hit).pick('c')).toMatchObject({
+      dimensionIds: ['gone', 'c'], flippedDimensionIds: []
+    })
   })
 
   it('distinguishes all four cartesian axis halves', () => {

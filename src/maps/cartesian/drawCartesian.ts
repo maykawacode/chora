@@ -21,10 +21,11 @@
 
 import type { CartesianMapConfig } from '@/lib/types'
 import type { MapScene } from '../mapAdapter'
-import { blobPadding, setBlobPath, type BlobPoint, type Pt } from '../blob'
+import { blobPadding, setBlobPath, type BlobPoint } from '../blob'
 import { resolveElementColor } from '../color'
-import { cartesianElements, shownCollections } from '../collections'
-import { beginLayer, dotRadius, drawMark, drawSelectionRing, markShapeIndex, normalizeDefaultDotRadius } from '../shape'
+import { cartesianLayout, MARGIN } from '../mapGeometry'
+import { shownCollections } from '../collections'
+import { labelFont, beginLayer, dotRadius, drawMark, drawSelectionRing, markShapeIndex, normalizeDefaultDotRadius } from '../shape'
 import { numericRange } from '@/lib/numericRange'
 import { uiTheme } from '@/design/theme'
 
@@ -41,33 +42,8 @@ function strokeDotted(ctx: CanvasRenderingContext2D): void {
   ctx.restore()
 }
 
-// Space reserved on each side of the canvas for pole labels. The top is
-// narrower: the map's title bar already sits above it, so a full margin would
-// leave a gap between the title and the top label.
-export const MARGIN = 58
-const MARGIN_TOP = 44
-
-/** The plot area inside the pole-label margins; drawing and hit-testing share it. */
-export function cartesianPlot(W: number, H: number): { left: number; top: number; right: number; bottom: number } {
-  return { left: MARGIN, top: MARGIN_TOP, right: W - MARGIN, bottom: H - MARGIN }
-}
-
 // Gap between dot edge and element name label
 const LABEL_OFFSET = 3
-
-// The elementLabelSize and dimensionLabelSize preference default. Maps draw
-// labels at the user's chosen sizes; fixed text such as a semantic map's
-// empty-map notice uses this.
-export const LABEL_SIZE_DEFAULT = 13
-
-// Builds the canvas font string for any given pixel size. Map labels remain
-// deliberately independent of interface typography so a future preference can
-// change them without changing window chrome or controls.
-// Exported so drawSemantic can share the same typeface without duplicating it.
-// Called with a runtime size so P5-20 preference values flow through cleanly.
-export function labelFont(size: number): string {
-  return `${size}px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif`
-}
 
 // ── Pole label geometry ───────────────────────────────────────────────────────
 //
@@ -89,14 +65,6 @@ const POLE_LABEL_OFFSET = MARGIN / 2 - 6
 // right, so each leans away from the plot toward its own canvas edge.
 const TURN_CW  =  Math.PI / 2
 const TURN_CCW = -Math.PI / 2
-
-/**
- * Half-length of a pole label's clickable band, measured parallel to its plot
- * edge. One value covers all four edges now that every label runs parallel to
- * its own; exported so MapPanel's axis hit-testing stays matched to what the
- * renderer actually draws.
- */
-export const POLE_LABEL_HIT_SPAN = 50
 
 /**
  * Draws a single pole label centered on (x, y), optionally turned a quarter
@@ -128,16 +96,14 @@ export function drawCartesian(
   scene: MapScene
 ): void {
   const {
-    elements, collections, dimensions, scores, selectedElementId, selectedElementIds = [],
+    elements, collections, scores, selectedElementId, selectedElementIds = [],
     elementLabelSize, dimensionLabelSize, defaultDotRadius
   } = scene
   const baseDotRadius = normalizeDefaultDotRadius(defaultDotRadius)
-  const { left: plotLeft, top: plotTop, right: plotRight, bottom: plotBottom } = cartesianPlot(W, H)
+  const { plot, xDim, yDim, visible: visibleElements, project } = cartesianLayout(config, scene, W, H)
+  const { left: plotLeft, top: plotTop, right: plotRight, bottom: plotBottom } = plot
   const plotW      = plotRight - plotLeft
   const plotH      = plotBottom - plotTop
-
-  const xDim = dimensions.find(d => d.id === config.xDimensionId)
-  const yDim = dimensions.find(d => d.id === config.yDimensionId)
 
   // ── Background ───────────────────────────────────────────────────────────────
 
@@ -202,14 +168,6 @@ export function drawCartesian(
   }
 
   const weightRange = numericRange(elements.map(element => element.weight))
-  const visibleElements = cartesianElements(config, elements, collections)
-
-  // Projects a 0–1 score pair into canvas coordinates, applying axis flips and
-  // the Y inversion. Used for both element dots and blob members.
-  const project = (xScore: number, yScore: number): Pt => ({
-    x: plotLeft + (config.xFlipped ? 1 - xScore : xScore) * plotW,
-    y: plotTop  + (1 - (config.yFlipped ? 1 - yScore : yScore)) * plotH
-  })
 
   // ── Collection blob painter ───────────────────────────────────────────────────
   //
@@ -312,7 +270,7 @@ export function drawCartesian(
 
     // Unscored or partially scored: use 0.5 as placeholder for any missing axis
     const isPartial = xScore === undefined || yScore === undefined
-    const { x: cx, y: cy } = project(xScore ?? 0.5, yScore ?? 0.5)
+    const { x: cx, y: cy } = project(xScore, yScore)
     const r = dotRadius(config, el.weight, weightRange, baseDotRadius)
 
     const shapeIndex = markShapeIndex(config.marks, el)

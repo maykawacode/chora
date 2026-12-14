@@ -9,8 +9,7 @@ import { useMapHost } from './mapHost'
 import { useAppStore } from '@/store/appStore'
 import { useHistoryGesture } from '@/store/historyBindings'
 import { usePrefsStore } from '@/store/prefsStore'
-import type { CartesianMapConfig, SemanticMapConfig } from '@/lib/types'
-import { MARGIN } from './cartesian/drawCartesian'
+import type { CartesianMapConfig, MapConfig, SemanticMapConfig } from '@/lib/types'
 import { ElementDetailModal } from './ElementDetailModal'
 import { BulkEditModal } from './BulkEditModal'
 import { DimensionDetailModal } from './DimensionDetailModal'
@@ -21,7 +20,7 @@ import { uiTheme } from '@/design/theme'
 import styles from './MapPanel.module.css'
 import { downloadText } from '@/io/download'
 import { axisControl, drawMap, mapAdapter, type AxisHit, type MapAdapter, type MapScene, type ScoreDrag } from './mapAdapter'
-import type { Rect } from './mapGeometry'
+import { MARGIN, type Rect } from './mapGeometry'
 
 // Room a map needs to stay readable: plot margins on both sides plus a small
 // plot, and the control sidebar's width (MapPanel.module.css --map-sidebar-width).
@@ -36,44 +35,11 @@ interface HeldDot {
   grabSelects: boolean
 }
 
-// ── MapPanel component ────────────────────────────────────────────────────────
-
-interface Props {
-  mapId: string
-}
-
-export function MapPanel({ mapId }: Props): React.JSX.Element | null {
-  const config              = useAppStore(s => s.maps.find(m => m.id === mapId))
-  const elements            = useAppStore(s => s.elements)
-  const collections         = useAppStore(s => s.collections)
-  const dimensions          = useAppStore(s => s.dimensions)
-  const scores              = useAppStore(s => s.scores)
+// The canvas owns sizing, painting and export. Pointer handlers update its
+// transient overlays without causing a React render for every movement.
+function useMapCanvas(config: MapConfig | undefined, scene: MapScene) {
   const selectedElementId   = useAppStore(s => s.selectedElementId)
   const selectedElementIds  = useAppStore(s => s.selectedElementIds)
-  const selectElement       = useAppStore(s => s.selectElement)
-  const selectElements      = useAppStore(s => s.selectElements)
-  const toggleElementSelection = useAppStore(s => s.toggleElementSelection)
-  const clearElementSelection  = useAppStore(s => s.clearElementSelection)
-  const updateMapConfig     = useAppStore(s => s.updateMapConfig)
-  const updateElement       = useAppStore(s => s.updateElement)
-  const updateDimension     = useAppStore(s => s.updateDimension)
-  const setScores           = useAppStore(s => s.setScores)
-
-  // Label sizes come from user preferences so they update live when Settings
-  // changes (prefsStore notifies → component re-renders → canvas repaints).
-  const elementLabelSize   = usePrefsStore(s => s.prefs.elementLabelSize)
-  const dimensionLabelSize = usePrefsStore(s => s.prefs.dimensionLabelSize)
-  const defaultDotRadius   = usePrefsStore(s => s.prefs.dotDefaultSize)
-
-  // What the map is drawn and hit-tested from; selection is added when painting.
-  const scene: MapScene = useMemo(
-    () => ({ elements, collections, dimensions, scores, defaultDotRadius, elementLabelSize, dimensionLabelSize }),
-    [elements, collections, dimensions, scores, defaultDotRadius, elementLabelSize, dimensionLabelSize]
-  )
-
-  function updateConfig(changes: Partial<CartesianMapConfig> | Partial<SemanticMapConfig>): void {
-    updateMapConfig(mapId, changes)
-  }
 
   // ── Canvas refs ───────────────────────────────────────────────────────────────
 
@@ -87,79 +53,6 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
   // Lasso (rubber-band multi-select). Mutated in place during mouse-move so
   // the canvas overlay always reflects the current rect.
   const lassoRef = useRef<Rect | null>(null)
-
-  // Set once a drag or lasso actually moves, so the click that ends it is not
-  // read as a click on the map.
-  const movedRef = useRef(false)
-
-  // ── React state ───────────────────────────────────────────────────────────────
-
-  const [picker,         setPicker]         = useState<AxisHit | null>(null)
-  const [elementModal,   setElementModal]   = useState<string | null>(null)
-  const [bulkModalIds,   setBulkModalIds]   = useState<string[]>([])
-  const [dimensionModal, setDimensionModal] = useState<string | null>(null)
-  const [cursor,         setCursor]         = useState('default')
-  // Sidebar visibility lives here, not in MapSidebar, because the toggle that
-  // drives it sits in the title bar. Deliberately not persisted; the bundled
-  // example requests its initial map sidebar open on load.
-  const studyLoads = useAppStore(s => s.studyLoads)
-  const [sidebarOpen,    setSidebarOpen]    = useState(() =>
-    useAppStore.getState().initialSidebarMapIds.includes(mapId)
-  )
-  useEffect(() => {
-    if (studyLoads === 0) return
-    setSidebarOpen(useAppStore.getState().initialSidebarMapIds.includes(mapId))
-  }, [mapId, studyLoads])
-
-  const mapHost = useMapHost()
-  const historyBridge = mapHost.history
-
-  // A map modal owns keyboard interaction while it is visible. Lock Undo/Redo
-  // for this tile; cleanup releases the lock if the tile unmounts.
-  const historyModalOpen =
-    elementModal !== null || bulkModalIds.length > 0 || dimensionModal !== null
-  useEffect(() => {
-    historyBridge.setHistoryModalOpen(historyModalOpen)
-    return () => {
-      if (historyModalOpen) historyBridge.setHistoryModalOpen(false)
-    }
-  }, [historyModalOpen, historyBridge])
-
-  // Bracket drags and compound edits so history captures one snapshot per gesture.
-  const gesture = useHistoryGesture(historyBridge)
-
-  const deselectAll = useCallback(() => {
-    selectElement(null)
-    clearElementSelection()
-  }, [selectElement, clearElementSelection])
-
-  // Shift-click updates both layers of selection: the group used for batch
-  // operations and the single anchor Assess uses for scoring. Keeping this in
-  // one helper prevents Cartesian and semantic maps from drifting apart.
-  function toggleMapSelection(elementId: string): void {
-    toggleElementSelection(elementId)
-    const selectedIds = useAppStore.getState().selectedElementIds
-    const anchorId = selectedIds.includes(elementId)
-      ? elementId
-      : (selectedIds[selectedIds.length - 1] ?? null)
-    selectElement(anchorId)
-  }
-
-  // Escape closes any map picker and clears all selection on every map type.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      if (!mapHost.isActive()) return
-      // One Escape, one interaction: an open picker closes before selection clears.
-      if (picker) {
-        setPicker(null)
-        return
-      }
-      deselectAll()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [deselectAll, mapHost, picker])
 
   // SVG export loads its library on first use, keeping it out of startup.
   async function handleExportSvg(): Promise<void> {
@@ -243,6 +136,121 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
     observer.observe(wrapper)
     return () => observer.disconnect()
   }, [hasCanvas])
+
+  return { canvasRef, wrapperRef, heldRef, lassoRef, redraw, handleExportSvg }
+}
+
+// ── MapPanel component ────────────────────────────────────────────────────────
+
+interface Props {
+  mapId: string
+}
+
+export function MapPanel({ mapId }: Props): React.JSX.Element | null {
+  const config              = useAppStore(s => s.maps.find(m => m.id === mapId))
+  const elements            = useAppStore(s => s.elements)
+  const collections         = useAppStore(s => s.collections)
+  const dimensions          = useAppStore(s => s.dimensions)
+  const scores              = useAppStore(s => s.scores)
+  const selectElement       = useAppStore(s => s.selectElement)
+  const selectElements      = useAppStore(s => s.selectElements)
+  const toggleElementSelection = useAppStore(s => s.toggleElementSelection)
+  const clearElementSelection  = useAppStore(s => s.clearElementSelection)
+  const updateMapConfig     = useAppStore(s => s.updateMapConfig)
+  const updateElement       = useAppStore(s => s.updateElement)
+  const updateDimension     = useAppStore(s => s.updateDimension)
+  const setScores           = useAppStore(s => s.setScores)
+
+  // Label sizes come from user preferences so they update live when Settings
+  // changes (prefsStore notifies → component re-renders → canvas repaints).
+  const elementLabelSize   = usePrefsStore(s => s.prefs.elementLabelSize)
+  const dimensionLabelSize = usePrefsStore(s => s.prefs.dimensionLabelSize)
+  const defaultDotRadius   = usePrefsStore(s => s.prefs.dotDefaultSize)
+
+  // What the map is drawn and hit-tested from; selection is added when painting.
+  const scene: MapScene = useMemo(
+    () => ({ elements, collections, dimensions, scores, defaultDotRadius, elementLabelSize, dimensionLabelSize }),
+    [elements, collections, dimensions, scores, defaultDotRadius, elementLabelSize, dimensionLabelSize]
+  )
+
+  function updateConfig(changes: Partial<CartesianMapConfig> | Partial<SemanticMapConfig>): void {
+    updateMapConfig(mapId, changes)
+  }
+
+  const { canvasRef, wrapperRef, heldRef, lassoRef, redraw, handleExportSvg } = useMapCanvas(config, scene)
+
+  // Set once a drag or lasso actually moves, so the click that ends it is not
+  // read as a click on the map.
+  const movedRef = useRef(false)
+
+  // ── React state ───────────────────────────────────────────────────────────────
+
+  const [picker,         setPicker]         = useState<AxisHit | null>(null)
+  const [elementModal,   setElementModal]   = useState<string | null>(null)
+  const [bulkModalIds,   setBulkModalIds]   = useState<string[]>([])
+  const [dimensionModal, setDimensionModal] = useState<string | null>(null)
+  const [cursor,         setCursor]         = useState('default')
+  // Sidebar visibility lives here, not in MapSidebar, because the toggle that
+  // drives it sits in the title bar. Deliberately not persisted; the bundled
+  // example requests its initial map sidebar open on load.
+  const studyLoads = useAppStore(s => s.studyLoads)
+  const [sidebarOpen,    setSidebarOpen]    = useState(() =>
+    useAppStore.getState().initialSidebarMapIds.includes(mapId)
+  )
+  useEffect(() => {
+    if (studyLoads === 0) return
+    setSidebarOpen(useAppStore.getState().initialSidebarMapIds.includes(mapId))
+  }, [mapId, studyLoads])
+
+  const mapHost = useMapHost()
+  const historyBridge = mapHost.history
+
+  // A map modal owns keyboard interaction while it is visible. Lock Undo/Redo
+  // for this tile; cleanup releases the lock if the tile unmounts.
+  const historyModalOpen =
+    elementModal !== null || bulkModalIds.length > 0 || dimensionModal !== null
+  useEffect(() => {
+    historyBridge.setHistoryModalOpen(historyModalOpen)
+    return () => {
+      if (historyModalOpen) historyBridge.setHistoryModalOpen(false)
+    }
+  }, [historyModalOpen, historyBridge])
+
+  // Bracket drags and compound edits so history captures one snapshot per gesture.
+  const gesture = useHistoryGesture(historyBridge)
+
+  const deselectAll = useCallback(() => {
+    selectElement(null)
+    clearElementSelection()
+  }, [selectElement, clearElementSelection])
+
+  // Shift-click updates both layers of selection: the group used for batch
+  // operations and the single anchor Assess uses for scoring. Keeping this in
+  // one helper prevents Cartesian and semantic maps from drifting apart.
+  function toggleMapSelection(elementId: string): void {
+    toggleElementSelection(elementId)
+    const selectedIds = useAppStore.getState().selectedElementIds
+    const anchorId = selectedIds.includes(elementId)
+      ? elementId
+      : (selectedIds[selectedIds.length - 1] ?? null)
+    selectElement(anchorId)
+  }
+
+  // Escape closes any map picker and clears all selection on every map type.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (!mapHost.isActive()) return
+      // One Escape, one interaction: an open picker closes before selection clears.
+      if (picker) {
+        setPicker(null)
+        return
+      }
+      deselectAll()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [deselectAll, mapHost, picker])
 
   // ── Mouse event handlers ──────────────────────────────────────────────────────
 

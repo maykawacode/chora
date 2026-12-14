@@ -34,7 +34,7 @@ export interface MapScene {
 /** A dot under the pointer; a semantic dot also names the axis it sits on. */
 interface DotHit { elementId: string; dimensionId?: string }
 
-/** An axis under the pointer: cartesian 0 is x and 1 is y; semantic counts rows from the top. */
+/** An axis under the pointer: cartesian 0 is x and 1 is y; semantic uses the original config index. */
 export interface AxisHit { index: number; dimensionId: string }
 
 /** A drag in progress: the scores that put the grabbed dot under the pointer. */

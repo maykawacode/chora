@@ -10,7 +10,7 @@
 // drawSemantic hides everything that isn't a member and tints only under
 // colorMode 'none'.
 
-import type { MapConfig, Collection, Element } from '@/lib/types'
+import type { SemanticMapConfig, MapConfig, Collection, Element } from '@/lib/types'
 
 /**
  * The collections this map has selected — exactly the ones checked in the
@@ -42,4 +42,15 @@ export function cartesianElements(
  */
 export function memberCount(collection: Collection, elements: Element[]): number {
   return elements.filter(el => el.collectionIds.includes(collection.id)).length
+}
+
+/** A semantic map filters to selected collections, or shows all by default. */
+export function semanticElements(
+  config: SemanticMapConfig,
+  elements: Element[],
+  collections: Collection[]
+): Element[] {
+  const shown = shownCollections(config, collections)
+  if (shown.length === 0) return elements
+  return elements.filter(el => shown.some(c => el.collectionIds.includes(c.id)))
 }

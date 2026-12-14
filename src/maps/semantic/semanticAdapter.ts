@@ -9,7 +9,7 @@ import { numericRange } from '@/lib/numericRange'
 import type { AxisControl, AxisHit, MapAdapter, MapScene } from '../mapAdapter'
 import { clampGroupDelta, dragGroupIds, inRect, onDot } from '../mapGeometry'
 import { DOT_MAX_RADIUS, dotRadius } from '../shape'
-import { semanticElements } from './drawSemantic'
+import { semanticElements } from '../collections'
 import { axisX, scoreAtX, semanticLayout, type MeasureText } from './semanticLayout'
 
 export function semanticAdapter(
@@ -57,13 +57,14 @@ export function semanticAdapter(
     },
 
     axisAt(_x, y) {
-      const index = layout.axes.findIndex(axis => Math.abs(y - axis.y) <= 6)
-      return index < 0 ? null : { index, dimensionId: layout.axes[index].dimension.id }
+      const axis = layout.axes.find(axis => Math.abs(y - axis.y) <= 6)
+      return axis ? { index: axis.configIndex, dimensionId: axis.dimension.id } : null
     },
 
     // The group moves by one delta in score space: its members share the
     // grabbed dot's axis, and so its flip. Hidden and unscored members stay.
     startDrag(hit, _x, _y, selectedIds) {
+      if (!visibleIds.has(hit.elementId) || layout.axisRight <= layout.axisLeft) return null
       const { dimensionId } = hit
       const axis = layout.axes.find(a => a.dimension.id === dimensionId)
       const s0 = dimensionId === undefined ? undefined : scores[hit.elementId]?.[dimensionId]

@@ -108,6 +108,19 @@ describe('Cartesian map pointer', () => {
     expect(state().selectedElementId).toBeNull()
   })
 
+  it('disables dot hits on a missing axis but allows a replacement', () => {
+    state().removeDimension('x')
+    const surface = renderMap()
+    const before = state().scores
+    drag(surface, [200, 143], [260, 180])
+    expect(state().scores).toBe(before)
+    fireEvent.click(surface, at(100, 143))
+    fireEvent.click(screen.getByText('Cold–Hot'))
+    expect(state().maps[0]).toMatchObject({ xDimensionId: 'z' })
+    drag(surface, [200, 143], [260, 180])
+    expect(state().scores.c.z).toBeGreaterThan(0.5)
+  })
+
   it('ignores a movement under 4px', () => {
     const surface = renderMap()
     drag(surface, A, [A[0] + 3, A[1]])

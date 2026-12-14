@@ -158,7 +158,7 @@ export interface CartesianMapConfig extends BaseMapConfig {
 
 // A semantic map has no 2D space to project a cluster into, so it draws no
 // blobs; its shownCollectionIds filters instead, narrowing the map to the
-// members of the selected collections. See semanticElements in drawSemantic,
+// members of the selected collections. See semanticElements in maps/collections,
 // which resolves that and is what MapPanel hit-tests too.
 export interface SemanticMapConfig extends BaseMapConfig {
   type: 'semantic'

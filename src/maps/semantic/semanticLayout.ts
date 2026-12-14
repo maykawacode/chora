@@ -7,7 +7,7 @@
 // and anything longer still is shortened with an ellipsis so it stays on the map.
 
 import type { Dimension, SemanticMapConfig } from '@/lib/types'
-import { labelFont } from '../cartesian/drawCartesian'
+import { labelFont } from '../shape'
 
 /** Narrowest side margin; labels that fit in it leave the axes where they always were. */
 const MIN_MARGIN_H = 96
@@ -24,6 +24,7 @@ export const LABEL_GAP = 6
 export const EDGE_PAD = 8
 
 export interface SemanticAxis {
+  configIndex: number
   dimension: Dimension
   y: number
   flipped: boolean
@@ -115,8 +116,12 @@ export function semanticLayout(
 ): SemanticLayout {
   const byId = new Map(dimensions.map(d => [d.id, d]))
   const flipped = new Set(config.flippedDimensionIds)
-  const dims = config.dimensionIds.map(id => byId.get(id)).filter((d): d is Dimension => d !== undefined)
-  const poles = dims.map(d => flipped.has(d.id) ? [d.poleB, d.poleA] : [d.poleA, d.poleB])
+  // An older file may still name deleted qualities. Keep the source slots.
+  const dims = config.dimensionIds.flatMap((id, configIndex) => {
+    const dimension = byId.get(id)
+    return dimension ? [{ dimension, configIndex }] : []
+  })
+  const poles = dims.map(({ dimension: d }) => flipped.has(d.id) ? [d.poleB, d.poleA] : [d.poleA, d.poleB])
 
   const font = labelFont(labelSize)
   const maxMargin = Math.max(MIN_MARGIN_H, width * MAX_MARGIN_SHARE)
@@ -131,7 +136,8 @@ export function semanticLayout(
   return {
     axisLeft: left,
     axisRight: width - right,
-    axes: dims.map((dimension, i) => ({
+    axes: dims.map(({ dimension, configIndex }, i) => ({
+      configIndex,
       dimension,
       y: ys[i],
       flipped: flipped.has(dimension.id),

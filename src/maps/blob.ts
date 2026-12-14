@@ -31,7 +31,7 @@ export function blobPadding(radius: number): number {
 }
 
 // 2D point in canvas coordinates
-export type Pt = { x: number; y: number }
+type Pt = { x: number; y: number }
 export type BlobPoint = Pt & { padding: number }
 
 // ── Convex hull — Jarvis march (gift wrapping) ────────────────────────────────

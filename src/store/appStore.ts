@@ -194,6 +194,9 @@ export const useAppStore = create<AppStore>((set) => ({
     elements: s.elements.map(el => el.collectionIds.includes(id)
       ? { ...el, collectionIds: el.collectionIds.filter(cid => cid !== id) }
       : el),
+    maps: s.maps.map(map => map.shownCollectionIds.includes(id)
+      ? { ...map, shownCollectionIds: map.shownCollectionIds.filter(cid => cid !== id) }
+      : map),
     selectedCollectionId: s.selectedCollectionId === id ? null : s.selectedCollectionId,
     isDirty: true
   })),
@@ -247,6 +250,23 @@ export const useAppStore = create<AppStore>((set) => ({
     }
     return {
       dimensions: remaining,
+      // Keep Cartesian tiles available for choosing a replacement axis.
+      maps: s.maps.map(map => {
+        if (map.type === 'cartesian') {
+          if (map.xDimensionId !== id && map.yDimensionId !== id) return map
+          return {
+            ...map,
+            xDimensionId: map.xDimensionId === id ? '' : map.xDimensionId,
+            yDimensionId: map.yDimensionId === id ? '' : map.yDimensionId
+          }
+        }
+        if (!map.dimensionIds.includes(id) && !map.flippedDimensionIds.includes(id)) return map
+        return {
+          ...map,
+          dimensionIds: map.dimensionIds.filter(d => d !== id),
+          flippedDimensionIds: map.flippedDimensionIds.filter(d => d !== id)
+        }
+      }),
       scores,
       selectedDimensionId: s.selectedDimensionId === id ? null : s.selectedDimensionId,
       isDirty: true

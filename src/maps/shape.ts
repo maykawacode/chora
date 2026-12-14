@@ -161,3 +161,9 @@ export function beginLayer(ctx: CanvasRenderingContext2D, name: string): void {
   const group = (ctx as unknown as { __currentElement?: SVGElement }).__currentElement
   if (group?.nodeName === 'g') group.setAttribute('id', name)
 }
+
+export const LABEL_SIZE_DEFAULT = 13
+
+export function labelFont(size: number): string {
+  return `${size}px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif`
+}
