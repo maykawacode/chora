@@ -26,7 +26,6 @@ import { resolveElementColor } from '../color'
 import { cartesianLayout, MARGIN } from '../mapGeometry'
 import { shownCollections } from '../collections'
 import { labelFont, beginLayer, dotRadius, drawMark, drawSelectionRing, markShapeIndex, normalizeDefaultDotRadius } from '../shape'
-import { numericRange } from '@/lib/numericRange'
 import { uiTheme } from '@/design/theme'
 
 // Guide lines (crosshair, placeholder and partial-score rings) are dotted:
@@ -97,7 +96,7 @@ export function drawCartesian(
 ): void {
   const {
     elements, collections, scores, selectedElementId, selectedElementIds = [],
-    elementLabelSize, dimensionLabelSize, defaultDotRadius
+    elementLabelSize, dimensionLabelSize, defaultDotRadius, weightRange
   } = scene
   const baseDotRadius = normalizeDefaultDotRadius(defaultDotRadius)
   const { plot, xDim, yDim, visible: visibleElements, project } = cartesianLayout(config, scene, W, H)
@@ -166,8 +165,6 @@ export function drawCartesian(
     ctx.fillText('No elements to show.', midX, midY)
     return
   }
-
-  const weightRange = numericRange(elements.map(element => element.weight))
 
   // ── Collection blob painter ───────────────────────────────────────────────────
   //

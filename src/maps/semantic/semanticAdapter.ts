@@ -5,7 +5,6 @@
 // land where the dots are drawn. Dots move only along their own axis.
 
 import type { SemanticMapConfig } from '@/lib/types'
-import { numericRange } from '@/lib/numericRange'
 import type { AxisControl, AxisHit, MapAdapter, MapScene } from '../mapAdapter'
 import { clampGroupDelta, dragGroupIds, inRect, onDot } from '../mapGeometry'
 import { DOT_MAX_RADIUS, dotRadius } from '../shape'
@@ -19,11 +18,10 @@ export function semanticAdapter(
   height: number,
   measure?: MeasureText
 ): MapAdapter {
-  const { elements, collections, scores } = scene
+  const { elements, collections, scores, weightRange } = scene
   const layout = semanticLayout(width, height, config, scene.dimensions, scene.dimensionLabelSize, measure)
   const visible = semanticElements(config, elements, collections)
   const visibleIds = new Set(visible.map(element => element.id))
-  const weightRange = numericRange(elements.map(element => element.weight))
 
   return {
     grabSelects: true,

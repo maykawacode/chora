@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AppState, CartesianMapConfig } from '@/lib/types'
+import * as parser from '@/io/parser'
 import { newMapConfig } from '@/maps/mapTypes'
 import { ELEMENT_SHAPES } from '@/lib/types'
 import { blackTextContrast } from '@/lib/color'
@@ -96,6 +97,43 @@ afterEach(() => {
 })
 
 describe('HistoryController', () => {
+  it('serializes a study once across an edit, dirty check, selection and save', async () => {
+    const serialize = vi.spyOn(parser, 'serializeSession')
+    try {
+      state().addElement('A')
+      await flushHistory()
+      state().selectElement(state().elements[0].id)
+      controller.markSaved(controller.captureSave(), 'study.chora')
+      expect(controller.captureCurrent().filePath).toBe('study.chora')
+      expect(serialize).toHaveBeenCalledTimes(1)
+      state().addElement('B')
+      expect(serialize).toHaveBeenCalledTimes(2)
+    } finally {
+      serialize.mockRestore()
+    }
+  })
+
+  it('shares untouched score rows and skips unchanged or invalid scores', () => {
+    state().setScore('a', 'x', 1)
+    state().setScore('b', 'x', 2)
+    const before = state().scores
+    state().setScore('a', 'x', 1)
+    state().setScore('a', 'y', NaN)
+    expect(state().scores).toBe(before)
+    state().setScores([
+      { elementId: 'a', targetId: 'x', value: 3 },
+      { elementId: 'a', targetId: 'y', value: 4 },
+      { elementId: 'a', targetId: 'x', value: 5 },
+      { elementId: 'c', targetId: 'x', value: 0 }
+    ])
+    expect(state().scores.a).toEqual({ x: 5, y: 4 })
+    expect(state().scores.b).toBe(before.b)
+    expect(state().scores.c).toEqual({ x: 0 })
+    expect(before.a).toEqual({ x: 1 })
+    controller.undo()
+    expect(state().scores).toEqual(before)
+  })
+
   it('writes each bulk action once and can undo each independently', () => {
     state().addElement('A')
     state().addElement('B')

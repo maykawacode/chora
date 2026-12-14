@@ -521,7 +521,7 @@ drawMap(document.getElementById('still2'), { colored: true })
 drawSemantic(document.getElementById('still3'), 'Carrot')
 
 const caption = document.getElementById('caption'), stepsEl = document.getElementById('steps')
-let t = reduce ? SCENES[SCENES.length - 1].key : 0, playing = !reduce, visible = true, last = null
+let t = reduce ? SCENES[SCENES.length - 1].key : 0, playing = !reduce, visible = false, last = null, frameId = null
 
 const stepBtns = SCENES.map((s, i) => {
   const b = document.createElement('button')
@@ -531,11 +531,14 @@ const stepBtns = SCENES.map((s, i) => {
   stepsEl.appendChild(b)
   return b
 })
-new IntersectionObserver(([e]) => { visible = e.isIntersecting }).observe(document.getElementById('stage'))
+new IntersectionObserver(([e]) => {
+  visible = e.isIntersecting
+  schedulePlayback()
+}).observe(document.getElementById('stage'))
 
 // Click the walk-through, or focus it and press Enter or Space, to pause or resume.
 const stageEl = document.getElementById('stage'), pausedEl = document.getElementById('paused')
-const toggle = () => { playing = !playing; if (playing && t >= TOTAL - 0.01) t = 0; draw() }
+const toggle = () => { playing = !playing; if (playing && t >= TOTAL - 0.01) t = 0; draw(); schedulePlayback() }
 stageEl.addEventListener('click', toggle)
 stageEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle() } })
 
@@ -548,11 +551,15 @@ function draw() {
   pausedEl.hidden = playing
   stageEl.setAttribute('aria-label', playing ? 'Pause the walk-through' : 'Play the walk-through')
 }
+function schedulePlayback() {
+  if (frameId !== null) cancelAnimationFrame(frameId)
+  last = null
+  frameId = playing && visible ? requestAnimationFrame(frame) : null
+}
 function frame(ts) {
-  if (last != null && playing && visible) { t += Math.min(0.1, (ts - last) / 1000); if (t >= TOTAL) t = 0 }
+  if (last !== null) t = (t + Math.min(0.1, (ts - last) / 1000)) % TOTAL
   last = ts
   draw()
-  requestAnimationFrame(frame)
+  frameId = requestAnimationFrame(frame)
 }
 draw()
-requestAnimationFrame(frame)

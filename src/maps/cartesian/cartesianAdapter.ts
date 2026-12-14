@@ -6,7 +6,6 @@
 
 import type { CartesianMapConfig } from '@/lib/types'
 import type { ScoreEntry } from '@/store/appStore'
-import { numericRange } from '@/lib/numericRange'
 import type { AxisControl, AxisHit, MapAdapter, MapScene } from '../mapAdapter'
 import { cartesianLayout, cartesianPlot, clampGroupDelta, dragGroupIds, inRect, onDot } from '../mapGeometry'
 import { dotRadius } from '../shape'
@@ -31,10 +30,9 @@ export function cartesianHitEdge(x: number, y: number, width: number, height: nu
 }
 
 export function cartesianAdapter(config: CartesianMapConfig, scene: MapScene, width: number, height: number): MapAdapter {
-  const { elements, scores } = scene
+  const { scores, weightRange } = scene
   const { visible, project, scoresAt } = cartesianLayout(config, scene, width, height)
   const visibleIds = new Set(visible.map(element => element.id))
-  const weightRange = numericRange(elements.map(element => element.weight))
 
   // An unscored element is drawn, and dragged from, the centre placeholder.
   const scoresOf = (id: string): { x: number; y: number } => ({

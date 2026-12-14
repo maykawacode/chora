@@ -286,24 +286,19 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   // ── Scores ──────────────────────────────────────────────────────────────────
 
-  setScore: (elementId, targetId, value) => set((s) => ({
-    scores: {
-      ...s.scores,
-      [elementId]: { ...s.scores[elementId], [targetId]: value }
-    },
-    isDirty: true
-  })),
+  setScore: (elementId, targetId, value) => get().setScores([{ elementId, targetId, value }]),
 
-  // Applies many score changes as one update. Dragging a multi-selection writes
-  // two scores per selected element on every mouse-move; done one at a time that
-  // is a store update — and so a re-render and a full state broadcast — per
-  // element per frame. Callers pass at least one entry.
-  setScores: (entries) => set((s) => {
-    const scores = { ...s.scores }
+  // A two-axis group drag clones each affected row once, even across axes.
+  setScores: entries => set(s => {
+    let scores = s.scores
     for (const { elementId, targetId, value } of entries) {
-      scores[elementId] = { ...scores[elementId], [targetId]: value }
+      if (elementId === '__proto__' || targetId === '__proto__') continue
+      if (!Number.isFinite(value) || scores[elementId]?.[targetId] === value) continue
+      if (scores === s.scores) scores = { ...s.scores }
+      if (scores[elementId] === s.scores[elementId]) scores[elementId] = { ...s.scores[elementId] }
+      scores[elementId][targetId] = value
     }
-    return { scores, isDirty: true }
+    return scores === s.scores ? s : { scores, isDirty: true }
   }),
 
   // ── Maps ────────────────────────────────────────────────────────────────────

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { CartesianMapConfig, Collection, Element } from '@/lib/types'
+import { collectionCounts, type CartesianMapConfig, type Collection, type Element } from '@/lib/types'
 import { cartesianElements } from './collections'
 
 const collections: Collection[] = [
@@ -23,6 +23,11 @@ function config(changes: Partial<CartesianMapConfig> = {}): CartesianMapConfig {
     ...changes
   }
 }
+
+it('counts a member once per collection even with repeated IDs', () => {
+  const duplicate = { ...elements[0], collectionIds: ['a', 'a'] }
+  expect(collectionCounts([duplicate, ...elements.slice(1)])).toEqual(new Map([['a', 2], ['b', 1]]))
+})
 
 describe('cartesianElements', () => {
   it('does not filter when the option is off', () => {

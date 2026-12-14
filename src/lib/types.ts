@@ -281,3 +281,12 @@ export function scoreStatus(
   if (activeDimensionId && elScores[activeDimensionId] !== undefined) return '◇'
   return '–'
 }
+
+/** Count each element once per collection, including in legacy studies. */
+export function collectionCounts(elements: Element[]): Map<string, number> {
+  const counts = new Map<string, number>()
+  for (const el of elements) {
+    for (const id of new Set(el.collectionIds)) counts.set(id, (counts.get(id) ?? 0) + 1)
+  }
+  return counts
+}

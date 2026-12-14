@@ -31,19 +31,6 @@ export function cartesianElements(
   return elements.filter(element => element.collectionIds.some(id => selectedIds.has(id)))
 }
 
-/**
- * How many elements belong to a collection.
- *
- * Used by the sidebar, which shows the count beside each collection. It counts
- * membership, not what any map ends up drawing: a cartesian member unscored on
- * either axis has nowhere to sit and is left out of the blob, and a semantic
- * member unscored on every displayed dimension draws no polyline. Both are
- * counted here — the number describes the collection, not a map's view of it.
- */
-export function memberCount(collection: Collection, elements: Element[]): number {
-  return elements.filter(el => el.collectionIds.includes(collection.id)).length
-}
-
 /** A semantic map filters to selected collections, or shows all by default. */
 export function semanticElements(
   config: SemanticMapConfig,

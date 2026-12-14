@@ -7,6 +7,7 @@
 // is one adapter plus its painter, both added to the dispatches below.
 
 import type { CartesianMapConfig, Collection, Dimension, Element, MapConfig, ScoreMap, SemanticMapConfig } from '@/lib/types'
+import type { NumericRange } from '@/lib/numericRange'
 import type { ScoreEntry } from '@/store/appStore'
 import type { Rect } from './mapGeometry'
 import { cartesianAdapter, cartesianAxisControl } from './cartesian/cartesianAdapter'
@@ -20,6 +21,7 @@ export interface MapScene {
   collections: Collection[]
   dimensions: Dimension[]
   scores: ScoreMap
+  weightRange: NumericRange
   defaultDotRadius: number
   elementLabelSize: number
   dimensionLabelSize: number

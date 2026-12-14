@@ -7,16 +7,15 @@
 // The internal navigation key remains `scores` to avoid unrelated runtime/type
 // churn. Collection remains the data-model and user-facing term.
 
-import { memo, useEffect, type KeyboardEvent } from 'react'
+import { memo, useEffect, useMemo, type KeyboardEvent } from 'react'
 import { useAppStore } from '@/store/appStore'
 import { useHistoryGesture } from '@/store/historyBindings'
-import { scoreStatus } from '@/lib/types'
+import { scoreStatus, collectionCounts } from '@/lib/types'
 import { selectElementRow } from './dataList'
 import { useResizableSplitPane } from './useResizableSplitPane'
 import styles from './AssessTab.module.css'
 import { CollectionChoiceRow } from '@/ui/CollectionChoiceRow'
 import { scoreOwnsKeys } from '@/ui/overlayStack'
-import { memberCount } from '@/maps/collections'
 import { EmptyScoreSlider, ScoreSlider } from './ScoreSlider'
 
 type Membership = 'all' | 'none' | 'mixed'
@@ -81,7 +80,8 @@ export function AssessTab(): React.JSX.Element {
 
   const selectedEl  = elements.find(e => e.id === selectedElId)    ?? null
   const selectedDim = dimensions.find(d => d.id === selectedDimId) ?? null
-  const elementById = new Map(elements.map(element => [element.id, element]))
+  const elementById = useMemo(() => new Map(elements.map(el => [el.id, el])), [elements])
+  const counts = useMemo(() => collectionCounts(elements), [elements])
 
   // A map lasso can leave a group selected while window focus clears the score
   // anchor. Keep those meanings separate: the slider writes only the anchor;
@@ -380,7 +380,7 @@ export function AssessTab(): React.JSX.Element {
               <div className={styles.collectionList}>
                 {collections.map(collection => {
                   const state = membership(collection.id)
-                  const count = memberCount(collection, elements)
+                  const count = counts.get(collection.id) ?? 0
                   const name = collection.name || 'Untitled collection'
                   return (
                     <CollectionChoiceRow

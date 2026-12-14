@@ -28,7 +28,8 @@
 
 import { useAppStore } from '@/store/appStore'
 import type { MapConfig, CartesianMapConfig, SemanticMapConfig, ColorMode, MarkMode } from '@/lib/types'
-import { memberCount } from './collections'
+import { useMemo } from 'react'
+import { collectionCounts } from '@/lib/types'
 import { CollectionChoiceRow } from '@/ui/CollectionChoiceRow'
 import styles from './MapSidebar.module.css'
 
@@ -61,6 +62,7 @@ interface Props {
 export function MapSidebar({ config, updateConfig, onExportSvg }: Props): React.JSX.Element {
   const collections = useAppStore(s => s.collections)
   const elements    = useAppStore(s => s.elements)
+  const counts = useMemo(() => collectionCounts(elements), [elements])
 
   // Drives the heading link, which offers whichever action is still available.
   const allShown = collections.length > 0 &&
@@ -124,7 +126,7 @@ export function MapSidebar({ config, updateConfig, onExportSvg }: Props): React.
                   key={collection.id}
                   name={collection.name || 'Untitled collection'}
                   color={collection.color}
-                  count={memberCount(collection, elements)}
+                  count={counts.get(collection.id) ?? 0}
                   state={shown ? 'all' : 'none'}
                   onToggle={() => updateConfig({
                     shownCollectionIds: shown

@@ -16,6 +16,7 @@ import { DimensionDetailModal } from './DimensionDetailModal'
 import { MapSidebar } from './MapSidebar'
 import { MapWindowChrome } from './MapWindowChrome'
 import { AxisPicker } from './AxisPicker'
+import { numericRange } from '@/lib/numericRange'
 import { uiTheme } from '@/design/theme'
 import styles from './MapPanel.module.css'
 import { downloadText } from '@/io/download'
@@ -168,9 +169,10 @@ export function MapPanel({ mapId }: Props): React.JSX.Element | null {
   const defaultDotRadius   = usePrefsStore(s => s.prefs.dotDefaultSize)
 
   // What the map is drawn and hit-tested from; selection is added when painting.
+  const weightRange = useMemo(() => numericRange(elements.map(el => el.weight)), [elements])
   const scene: MapScene = useMemo(
-    () => ({ elements, collections, dimensions, scores, defaultDotRadius, elementLabelSize, dimensionLabelSize }),
-    [elements, collections, dimensions, scores, defaultDotRadius, elementLabelSize, dimensionLabelSize]
+    () => ({ elements, collections, dimensions, scores, weightRange, defaultDotRadius, elementLabelSize, dimensionLabelSize }),
+    [elements, collections, dimensions, scores, weightRange, defaultDotRadius, elementLabelSize, dimensionLabelSize]
   )
 
   function updateConfig(changes: Partial<CartesianMapConfig> | Partial<SemanticMapConfig>): void {

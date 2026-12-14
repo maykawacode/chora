@@ -15,7 +15,6 @@ import type { MapScene } from '../mapAdapter'
 import { resolveElementColor } from '../color'
 import { semanticElements, shownCollections } from '../collections'
 import { labelFont, LABEL_SIZE_DEFAULT, beginLayer, dotRadius, drawMark, drawSelectionRing, markShapeIndex } from '../shape'
-import { numericRange } from '@/lib/numericRange'
 import { uiTheme } from '@/design/theme'
 import { EDGE_PAD, LABEL_GAP, SEM_MARGIN_V, axisX, fitText, semanticLayout } from './semanticLayout'
 
@@ -56,13 +55,12 @@ export function drawSemantic(
 ): void {
   const {
     elements, collections, dimensions, scores, draggingElementId, selectedElementId, selectedElementIds = [],
-    elementLabelSize, dimensionLabelSize, defaultDotRadius
+    elementLabelSize, dimensionLabelSize, defaultDotRadius, weightRange
   } = scene
   const layout = semanticLayout(W, H, config, dimensions, dimensionLabelSize)
   const { axisLeft, axisRight, axes } = layout
 
   const els = semanticElements(config, elements, collections)
-  const weightRange = numericRange(elements.map(element => element.weight))
 
   ctx.clearRect(0, 0, W, H)
 

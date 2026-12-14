@@ -42,7 +42,7 @@ function sameFrame(a: HistoryFrame, b: HistoryFrame): boolean {
   return a.filePath === b.filePath && a.session === b.session
 }
 
-export function persistentSlicesChanged(state: StoreState, previous: StoreState): boolean {
+export function persistentSlicesChanged(state: Study, previous: Study): boolean {
   return state.sessionMeta !== previous.sessionMeta ||
     state.elements !== previous.elements ||
     state.collections !== previous.collections ||
@@ -78,6 +78,7 @@ export class HistoryController {
   private future: HistoryFrame[] = []
   private active: ActiveTransaction | null = null
   private saved: HistoryFrame
+  private snapshot: { study: Study; session: string } | null = null
   private documentGeneration = 0
   private recordingGuard = 0
   private suspensionDepth = 0
@@ -137,6 +138,7 @@ export class HistoryController {
     this.unsubscribeStore?.()
     this.unsubscribeStore = null
     this.active = null
+    this.snapshot = null
   }
 
   /** Begin one continuous or compound user action. */
@@ -332,10 +334,12 @@ export class HistoryController {
   }
 
   private frameFromState(state: StoreState): HistoryFrame {
-    return {
-      session: serializeSession(state),
-      filePath: state.filePath
+    // All study writes replace at least one persistent slice. Reuse only the
+    // latest serialization across navigation, savepoints and dirty checks.
+    if (!this.snapshot || persistentSlicesChanged(state, this.snapshot.study)) {
+      this.snapshot = { study: state, session: serializeSession(state) }
     }
+    return { session: this.snapshot.session, filePath: state.filePath }
   }
 
   /**
@@ -358,6 +362,7 @@ export class HistoryController {
     this.past = []
     this.future = []
     this.active = null
+    this.snapshot = null
     return result
   }
 
