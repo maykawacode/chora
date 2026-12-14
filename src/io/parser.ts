@@ -30,7 +30,7 @@
 //               to false, preserving the previous all-elements view.
 //   within 5.0: sessionMeta.notes added. Missing defaults to ''.
 
-import type { AppState, ColorMode, MarkMode, Element, Collection, Dimension, MapConfig, SessionMeta } from '@/lib/types'
+import type { AppState, Study, ColorMode, MarkMode, Element, Collection, Dimension, MapConfig, SessionMeta } from '@/lib/types'
 import { ELEMENT_SHAPES, defaultCategories, defaultSessionMeta, parsePoles } from '@/lib/types'
 import { openWeight } from '@/lib/numericRange'
 import { DEFAULT_COLLECTION_COLOR, DEFAULT_ELEMENT_COLOR, readHexColor } from '@/lib/color'
@@ -147,10 +147,10 @@ export const MEMBERSHIP_CUTOFF = 0.5
 function liftMemberships(
   elements: Element[],
   collections: Collection[],
-  scores: AppState['scores']
-): { elements: Element[]; scores: AppState['scores'] } {
+  scores: Study['scores']
+): { elements: Element[]; scores: Study['scores'] } {
   const collectionIds = new Set(collections.map(c => c.id))
-  const lifted: AppState['scores'] = {}
+  const lifted: Study['scores'] = {}
 
   const migrated = elements.map(el => {
     const row = scores[el.id]
@@ -184,7 +184,7 @@ function liftMemberships(
  * Runtime fields (filePath, isDirty, selection, activeTab) are intentionally
  * excluded — they are always reset when a file is opened.
  */
-export function serializeSession(state: AppState): string {
+export function serializeSession(state: Study): string {
   return JSON.stringify({
     version: FORMAT_VERSION,
     sessionMeta: state.sessionMeta,
@@ -431,10 +431,10 @@ function readExtent(val: unknown, fallback: number): number {
  * property rather than a prototype write, but the assignments below would turn
  * it back into one, and nothing legitimate is named that.
  */
-function readScores(raw: unknown): AppState['scores'] {
+function readScores(raw: unknown): Study['scores'] {
   if (!isRecord(raw)) return {}
 
-  const scores: AppState['scores'] = {}
+  const scores: Study['scores'] = {}
   for (const [elementId, row] of Object.entries(raw)) {
     if (elementId === '__proto__' || !isRecord(row)) continue
 

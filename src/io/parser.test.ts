@@ -1,23 +1,6 @@
 // ── Parser migration tests ────────────────────────────────────────────────────
 //
-// Exercised against the real sessions in Data/, not fixtures: the 4.0 → 5.0
-// change moves membership out of the score map, and the only convincing proof
-// it does so faithfully is running it over files that were actually authored by
-// hand. Fixtures would only ever contain the cases we already thought of.
-//
-// If Data/ is empty or missing the suite skips rather than fails — it is the
-// author's working folder, not a committed fixture set.
-//
-// Because it is the working folder, it fills up with 5.0 files as soon as the
-// app can write them — every save lands one there. So the version each file
-// declares decides what is being asserted, rather than every file being treated
-// as a 4.0 waiting to be migrated:
-//
-//   4.0 — memberships must be derived from the score map at the 0.5 threshold
-//   5.0 — already migrated; memberships must survive a re-read untouched
-//
-// Both cases share everything else, including the invariant that matters most
-// (no collection ever appears as a key in the score map).
+// Always exercise both legacy and current files, plus any local studies.
 
 import { describe, it, expect } from 'vitest'
 import { readdirSync, readFileSync, existsSync } from 'node:fs'
@@ -119,27 +102,34 @@ describe('sessionMeta.notes', () => {
 })
 
 describe('4.0 → 5.0 membership migration', () => {
-  if (sessionFiles.length === 0) {
-    it.skip('no .mtda files in Data/ to migrate', () => {})
-    return
-  }
-
-  for (const file of sessionFiles) {
-    const rawVersion = (JSON.parse(readFileSync(resolve(DATA_DIR, file), 'utf8')).version ?? '4.0') as string
-
-    // Version is in the describe title so the report says which contract each
-    // file was held to. A 4.0-only assertion quietly not running is otherwise
-    // indistinguishable from one that ran and passed.
-    describe(`${file} (${rawVersion})`, () => {
-      const json = readFileSync(resolve(DATA_DIR, file), 'utf8')
+  const legacy = JSON.stringify({
+    version: '4.0',
+    types: [{ id: 'c', name: 'Fruit' }],
+    elements: [{ id: 'a' }, { id: 'b' }],
+    dimensions: [{ id: 'x' }, { id: 'y' }],
+    scores: { a: { c: 0.5, x: 0 }, b: { c: 0.49, y: 1 } },
+    maps: [
+      { id: 'm', type: 'typeprojection', xDimensionId: 'x', yDimensionId: 'y', threshold: 0.5 },
+      { id: 's', type: 'semantic', dimensionIds: ['x', 'y'] }
+    ]
+  })
+  const cases = [
+    { file: 'legacy', json: legacy },
+    { file: 'example', json: readFileSync(BUNDLED_EXAMPLE, 'utf8') },
+    ...sessionFiles.map(file => ({ file, json: readFileSync(resolve(DATA_DIR, file), 'utf8') }))
+  ]
+  for (const { file, json } of cases) {
+    describe(file, () => {
       const raw = JSON.parse(json)
       const state = deserializeSession(json)
 
-      const isLegacy = rawVersion !== '5.0'
+      const isLegacy = raw.version !== '5.0'
       const collectionIds = new Set(state.collections.map(c => c.id))
 
-      it('parses', () => {
-        expect(state.elements.length).toBeGreaterThanOrEqual(0)
+      it('excludes runtime state from the saved study', () => {
+        expect(Object.keys(JSON.parse(serializeSession(state))).sort()).toEqual([
+          'collections', 'dimensions', 'elements', 'maps', 'scores', 'sessionMeta', 'version'
+        ])
       })
 
       it('leaves no collection keys behind in the score map', () => {
@@ -162,7 +152,7 @@ describe('4.0 → 5.0 membership migration', () => {
       // than trusting the parser's own bookkeeping, so a bug in the migration
       // cannot also supply the expectation it is checked against.
 
-      it.runIf(isLegacy)('carries over exactly the memberships that scored >= 0.5', () => {
+      if (isLegacy) it('carries over exactly the memberships that scored >= 0.5', () => {
         const rawCollections = (raw.collections ?? raw.types ?? []) as Array<{ id: string }>
         for (const el of state.elements) {
           const row = (raw.scores?.[el.id] ?? {}) as Record<string, number>
@@ -177,7 +167,7 @@ describe('4.0 → 5.0 membership migration', () => {
       // membership at all — running the 0.5 lift a second time would find an
       // empty score map and silently strip every element back to no
       // collections, which is precisely the bug this guards.
-      it.runIf(!isLegacy)('leaves an already-migrated file\'s memberships alone', () => {
+      if (!isLegacy) it('leaves an already-migrated file\'s memberships alone', () => {
         const rawElements = (raw.elements ?? []) as Array<{ id: string; collectionIds?: string[] }>
         for (const el of state.elements) {
           const before = rawElements.find(e => e.id === el.id)?.collectionIds ?? []

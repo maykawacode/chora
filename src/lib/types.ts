@@ -189,18 +189,19 @@ export const TAB_NAMES: Record<Tab, string> = {
 
 // ── Application state ─────────────────────────────────────────────────────────
 //
-// The full study state, serialized to JSON for file save and undo snapshots.
-// filePath and isDirty are runtime-only and are not persisted to .chora files.
-
-export interface AppState {
-  filePath: string | null           // null = not yet saved
-  isDirty: boolean                  // true = unsaved changes exist
+// The study is the complete persistent payload shared by files and history.
+export interface Study {
   sessionMeta: SessionMeta
   elements: Element[]
   collections: Collection[]
   dimensions: Dimension[]
   scores: ScoreMap
   maps: MapConfig[]
+}
+
+export interface AppState extends Study {
+  filePath: string | null
+  isDirty: boolean
   selectedElementId: string | null
   selectedDimensionId: string | null
   selectedCollectionId: string | null

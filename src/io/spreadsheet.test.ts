@@ -19,15 +19,14 @@ const files = existsSync(DATA_DIR)
   : []
 
 describe('TSV round-trip', () => {
-  if (files.length === 0) {
-    it.skip('no .mtda files in Data/ to round-trip', () => {})
-    return
-  }
-
-  for (const f of files) {
-    it(f, () => {
-      const state = deserializeSession(readFileSync(resolve(DATA_DIR, f), 'utf8'))
-      const tsv = exportSpreadsheet(state as never)
+  const sessions = [
+    resolve('resources/examples/sample-dataset.chora'),
+    ...files.map(f => resolve(DATA_DIR, f))
+  ]
+  for (const path of sessions) {
+    it(path, () => {
+      const state = deserializeSession(readFileSync(path, 'utf8'))
+      const tsv = exportSpreadsheet(state)
       const back = parseSpreadsheet(tsv)
 
       expect(back.collections.map(c => c.name)).toEqual(state.collections!.map(c => c.name))
@@ -319,9 +318,9 @@ describe('A malformed score map still exports', () => {
       scores: { e1: { d1: 'oops' } },
       maps: []
     }))
-    expect(() => exportSpreadsheet(state as never)).not.toThrow()
+    expect(() => exportSpreadsheet(state)).not.toThrow()
     // The unreadable score is simply absent rather than exported as garbage.
-    const tsv = exportSpreadsheet(state as never)
+    const tsv = exportSpreadsheet(state)
     expect(tsv).not.toContain('oops')
   })
 })

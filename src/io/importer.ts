@@ -27,7 +27,7 @@
 //   [blank]      [Definition]   DimLabel1   DimLabel2   ...
 //   ElementName  [def text]     score       score       ...
 
-import type { Element, Dimension, ScoreMap, SessionMeta, Collection } from '@/lib/types'
+import type { Element, Dimension, ScoreMap, SessionMeta, Study, Collection } from '@/lib/types'
 import { ELEMENT_SHAPES, defaultSessionMeta, newCollection, newDimension, newElement, parsePoles } from '@/lib/types'
 import { MEMBERSHIP_CUTOFF } from './parser'
 import { COLLECTION_SEPARATOR, isFormulaEscaped } from './exporter'
@@ -80,12 +80,7 @@ function readWeight(cell: string): number {
   return cell === '' ? 1 : openWeight(Number(cell), 1)
 }
 
-export interface ImportResult {
-  sessionMeta: SessionMeta
-  elements:    Element[]
-  collections: Collection[]
-  dimensions:  Dimension[]
-  scores:      ScoreMap
+export interface ImportResult extends Omit<Study, 'maps'> {
   /** Human-readable description of the scale detected, e.g. "1–7 (normalized to 0–1)". */
   scaleNote:   string
   /** Non-fatal warnings about cells that could not be parsed. */

@@ -20,7 +20,7 @@
 // The file can be re-imported via Import Spreadsheet. Any section may be
 // omitted or partially edited; the importer fills missing fields with defaults.
 
-import type { AppState, Element } from '@/lib/types'
+import type { Study, Element } from '@/lib/types'
 
 // Separates collection names inside the ##ELEMENTS Collections cell. Shared
 // with the importer so one character defines the format on both sides.
@@ -82,7 +82,7 @@ function collectionName(s: string): string {
   return cell(s).split(COLLECTION_SEPARATOR).join('/')
 }
 
-export function exportSpreadsheet(state: AppState): string {
+export function exportSpreadsheet(state: Omit<Study, 'maps'>): string {
   const { sessionMeta, elements, collections, dimensions, scores } = state
   const sections: string[] = []
 

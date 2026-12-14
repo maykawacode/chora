@@ -5,7 +5,7 @@
 // themselves with begin(owner)/end(owner) so each gesture is one undo step.
 
 import { serializeSession } from '@/io/parser'
-import type { AppState, MapConfig } from '@/lib/types'
+import type { Study, MapConfig } from '@/lib/types'
 import { useAppStore } from './appStore'
 
 export const SCORE_HISTORY_OWNER = 'score'
@@ -37,10 +37,6 @@ interface ActiveTransaction {
 
 type AppStoreApi = typeof useAppStore
 type StoreState = ReturnType<AppStoreApi['getState']>
-type PersistentSession = Pick<
-  AppState,
-  'sessionMeta' | 'elements' | 'collections' | 'dimensions' | 'scores' | 'maps'
->
 
 function sameFrame(a: HistoryFrame, b: HistoryFrame): boolean {
   return a.filePath === b.filePath && a.session === b.session
@@ -401,7 +397,7 @@ export class HistoryController {
     // them directly preserves object key order. Running them through the file
     // migration parser would rebuild MapConfig objects in a different order,
     // making semantically identical frames compare as different JSON strings.
-    const restored = JSON.parse(frame.session) as PersistentSession
+    const restored = JSON.parse(frame.session) as Study
     const maps = withCurrentGeometry(restored.maps, current.maps)
 
     const elementIds = new Set(restored.elements.map(element => element.id))

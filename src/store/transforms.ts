@@ -6,23 +6,23 @@
 // conversion is one function here. Randomizers read Math.random; everything
 // else is deterministic.
 
-import type { AppState, Element, ElementShape } from '@/lib/types'
+import type { Study, Element, ElementShape } from '@/lib/types'
 import { ELEMENT_SHAPES } from '@/lib/types'
 import { normalizeInRange, numericRange } from '@/lib/numericRange'
 import {
   DEFAULT_COLLECTION_COLOR, hexHue, mixCollectionColors, mixColors, paletteColor, randomReadableColor
 } from '@/lib/color'
 
-export type Study = Pick<AppState, 'elements' | 'dimensions' | 'collections' | 'scores'>
-export type Transform = (study: Study) => Partial<Study>
+export type TransformData = Pick<Study, 'elements' | 'dimensions' | 'collections' | 'scores'>
+export type Transform = (study: TransformData) => Partial<TransformData>
 
 const randomWeight = (): number => Math.floor(Math.random() * 100) + 1
 
 /** Updates each element that `change` returns a patch for; null leaves it unchanged. */
-const eachElement = (change: (el: Element, study: Study) => Partial<Element> | null): Transform =>
+const eachElement = (change: (el: Element, study: TransformData) => Partial<Element> | null): Transform =>
   study => ({ elements: study.elements.map(el => { const patch = change(el, study); return patch ? { ...el, ...patch } : el }) })
 
-const scoreOn = (study: Study, el: Element, dimensionId: string): number | undefined =>
+const scoreOn = (study: TransformData, el: Element, dimensionId: string): number | undefined =>
   study.scores[el.id]?.[dimensionId]
 
 // ── From dimension scores ─────────────────────────────────────────────────────

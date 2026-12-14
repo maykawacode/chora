@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Element, ScoreMap } from '@/lib/types'
-import { colorFromScores, scoresFromWeights, spreadScores, weightFromScores, type Study } from './transforms'
+import { colorFromScores, scoresFromWeights, spreadScores, weightFromScores, type TransformData } from './transforms'
 
 const elements: Element[] = [
   { id: 'low', name: 'Low', definition: '', weight: 10, color: '#000000', shape: 'circle', collectionIds: [] },
   { id: 'high', name: 'High', definition: '', weight: 20, color: '#000000', shape: 'circle', collectionIds: [] },
   { id: 'missing', name: 'Missing', definition: '', weight: 15, color: '#123456', shape: 'circle', collectionIds: [] }
 ]
-const study = (scores: ScoreMap): Study => ({ elements, scores, dimensions: [], collections: [] })
+const study = (scores: ScoreMap): TransformData => ({ elements, scores, dimensions: [], collections: [] })
 
 describe('study transforms', () => {
   it('maps dimension poles to the full element weight range in either direction', () => {
